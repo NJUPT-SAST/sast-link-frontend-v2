@@ -2,6 +2,7 @@ import type { AdminOAuthClient } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { CLIENT_TYPE_LABELS, formatScope } from "@/lib/constants/admin";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 
 interface OAuthClientListProps {
   clients: AdminOAuthClient[];
@@ -89,11 +90,25 @@ export function OAuthClientList({
               #{client.id}
             </div>
             <div
-              className={`order-first lg:order-none ${CELL_SPAN_FULL} admin-cell-label-lg truncate font-medium lg:min-w-0`}
+              className={`order-first lg:order-none ${CELL_SPAN_FULL} admin-cell-label-lg lg:min-w-0`}
               data-label="名称"
-              title={client.client_name}
             >
-              {client.client_name}
+              <div className="truncate font-medium" title={client.client_name}>
+                {client.client_name}
+              </div>
+              {/* client_id is what an integrator configures (authorize's client_id,
+                  the token request, the ID Token's aud); the numeric #id above is
+                  only the console's row key. */}
+              <div className="flex min-w-0 items-center gap-1 text-tertiary">
+                <code className="truncate font-mono text-xs" title={client.client_id}>
+                  {client.client_id}
+                </code>
+                <CopyButton
+                  value={client.client_id}
+                  label={`复制 ${client.client_name} 的 Client ID`}
+                  className="shrink-0"
+                />
+              </div>
             </div>
             <div
               className={`${CELL_ORDER(3)} admin-cell-label-lg text-tertiary`}

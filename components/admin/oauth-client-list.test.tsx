@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import type { AdminOAuthClient } from "@/lib/api/types";
 import { OAuthClientList } from "./oauth-client-list";
@@ -41,6 +41,25 @@ function renderList(clients: AdminOAuthClient[], onDelete: (client: AdminOAuthCl
     />,
   );
 }
+
+describe("OAuthClientList client_id", () => {
+  it("shows the client_id under the name, not only the numeric row id", () => {
+    renderList([thirdPartyClient]);
+    expect(screen.getByText("#1")).toBeInTheDocument();
+    expect(screen.getByText("abc123")).toBeInTheDocument();
+  });
+
+  it("copies the row's own client_id to the clipboard", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window.navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    renderList([thirdPartyClient, internalClient]);
+    fireEvent.click(screen.getByRole("button", { name: "复制 Evento 的 Client ID" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("abc123"));
+  });
+});
 
 describe("OAuthClientList deletion", () => {
   it("renders an enabled delete button for a deletable client", () => {

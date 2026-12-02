@@ -35,6 +35,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { AuthFormField } from "@/components/auth/auth-form-field";
+import { CopyButton } from "@/components/ui/copy-button";
 
 const GRANT_TYPE_OPTIONS = [
   { value: "authorization_code", label: "授权码模式" },
@@ -246,53 +247,72 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
             </FormItem>
           )}
         />
+        {client ? (
+          // Read-only: client_id is the registration's identity and never editable.
+          <AuthFormField
+            id="client_id"
+            label="Client ID"
+            value={client.client_id}
+            readOnly
+            description="发起授权时使用的 client_id，注册后不可更改"
+            className="font-mono"
+            suffix={<CopyButton value={client.client_id} label="复制 Client ID" size="icon-sm" />}
+          />
+        ) : null}
 
         <FormField
           control={form.control}
           name="client_type"
           render={({ field }) => (
             <FormItem>
-              <label htmlFor="client_type" className="mb-2 block text-[13px] text-muted-foreground">
-                客户端类型
-              </label>
-              {/* client_type is immutable after registration (it decides the
-                  credential model and admin-scope grantability), so the field is
-                  fixed in edit mode. */}
-              <Select
-                id="client_type"
-                {...field}
-                disabled={!isCreate}
-                className={selectClass}
-                onChange={(event) => {
-                  const next = event.target.value;
-                  field.onChange(event);
-                  // admin:* is only grantable to third_party clients. Dropping it
-                  // the moment the type flips to first_party prevents a deadlock
-                  // where the checkbox vanishes from the dialog and the schema
-                  // rejects with an invisible error.
-                  if (next === "first_party") {
-                    const current = form.getValues("scopes");
-                    const filtered = current.filter((s) => !s.startsWith("admin:"));
-                    if (filtered.length !== current.length) {
-                      form.setValue("scopes", filtered, { shouldValidate: true });
-                    }
-                  }
-                }}
-              >
-                {CLIENT_TYPE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </Select>
-              {!isCreate && (
-                <p className="mt-1 text-xs text-tertiary">
-                  客户端类型注册后不可修改（决定凭证模型与可授予的管理权限）
-                </p>
+              {isCreate ? (
+                <>
+                  <label htmlFor="client_type" className="mb-2 block text-[13px] text-muted-foreground">
+                    客户端类型
+                  </label>
+                  <Select
+                    id="client_type"
+                    {...field}
+                    className={selectClass}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      field.onChange(event);
+                      // admin:* is only grantable to third_party clients. Dropping it
+                      // the moment the type flips to first_party prevents a deadlock
+                      // where the checkbox vanishes from the dialog and the schema
+                      // rejects with an invisible error.
+                      if (next === "first_party") {
+                        const current = form.getValues("scopes");
+                        const filtered = current.filter((s) => !s.startsWith("admin:"));
+                        if (filtered.length !== current.length) {
+                          form.setValue("scopes", filtered, { shouldValidate: true });
+                        }
+                      }
+                    }}
+                  >
+                    {CLIENT_TYPE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </Select>
+                  <div className="min-h-4 text-xs">
+                    <FormMessage />
+                  </div>
+                </>
+              ) : (
+                // client_type is immutable after registration (it decides the
+                // credential model and admin-scope grantability), so edit mode
+                // shows the chosen label as a plain value — a disabled select
+                // only looks like a control the admin could change.
+                <AuthFormField
+                  id="client_type"
+                  label="客户端类型"
+                  value={CLIENT_TYPE_OPTIONS.find((opt) => opt.value === client?.client_type)?.label ?? ""}
+                  readOnly
+                  description="注册后不可修改；如需更换，请删除后重新注册"
+                />
               )}
-              <div className="min-h-4 text-xs">
-                <FormMessage />
-              </div>
             </FormItem>
           )}
         />
@@ -458,7 +478,7 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
             <div className="rounded-lg border border-hairline p-3">
               <div className="mb-1 text-[13px] font-medium">客户端密钥</div>
               <p className="mb-2 text-xs text-tertiary">
-                client_secret 仅存 hash，无法查看；泄露后通过轮换重新签发。轮换后旧密钥立即失效，存量用户会话不受影响。
+                client_secret 只在生成时显示一次，系统不保存明文，无法再次查看；泄露后请轮换。轮换后旧密钥立即失效，已登录用户的会话不受影响。
               </p>
               <Button
                 type="button"
