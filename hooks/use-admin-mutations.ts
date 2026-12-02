@@ -5,6 +5,7 @@ import { useSWRConfig } from "swr";
 
 import type {
   AdminCreateOAuthClientRequest,
+  AdminOAuthClient,
   AdminUpdateOAuthClientRequest,
   AdminUpdateUserRequest,
 } from "@/lib/api/types";
@@ -29,7 +30,8 @@ interface UseAdminMutationsResult {
   updateUser: (id: number, data: AdminUpdateUserRequest, params?: { listParams?: Parameters<typeof buildAdminUsersKey>[0] }) => Promise<void>;
   deleteUser: (id: number, listParams?: Parameters<typeof buildAdminUsersKey>[0]) => Promise<void>;
   restoreUser: (id: number, listParams?: Parameters<typeof buildAdminUsersKey>[0]) => Promise<void>;
-  createOAuthClient: (data: AdminCreateOAuthClientRequest) => Promise<string | null>;
+  /** Resolves to the registered client (client_id plus the one-time secret), or null. */
+  createOAuthClient: (data: AdminCreateOAuthClientRequest) => Promise<AdminOAuthClient | null>;
   updateOAuthClient: (id: number, data: AdminUpdateOAuthClientRequest) => Promise<void>;
   deleteOAuthClient: (id: number) => Promise<void>;
   rotateOAuthClientSecret: (id: number) => Promise<string | null>;
@@ -110,7 +112,8 @@ export function useAdminMutations(): UseAdminMutationsResult {
       setIsLoading(true);
       try {
         const response = await createAdminOAuthClient(data);
-        const secret = response.data.data.client_secret ?? null;
+        const created = response.data.data ?? null;
+        const secret = created?.client_secret ?? null;
         await revalidate(ADMIN_OAUTH_CLIENTS_KEY);
         // A confidential client's secret is shown exactly once. If the backend
         // omitted it, treat registration as failed rather than congratulating
@@ -119,7 +122,7 @@ export function useAdminMutations(): UseAdminMutationsResult {
           throw new Error("客户端已创建，但未返回 client_secret，请重新注册或联系管理员");
         }
         message.success("OAuth 客户端注册成功");
-        return secret;
+        return created;
       } catch (error) {
         message.error(toApiError(error).message);
         throw error;

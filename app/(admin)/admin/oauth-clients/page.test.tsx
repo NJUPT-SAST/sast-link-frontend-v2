@@ -5,10 +5,11 @@ jest.mock("swr", () => ({ useSWRConfig: () => ({ mutate: jest.fn() }) }));
 jest.mock("@/hooks/use-admin-oauth-clients", () => ({ useAdminOAuthClients: () => ({ data: [], isLoading: false }), ADMIN_OAUTH_CLIENTS_KEY: "clients" }));
 jest.mock("@/hooks/use-admin-mutations", () => ({ useAdminMutations: () => ({ createOAuthClient: mockCreate, isLoading: false }) }));
 jest.mock("@/components/admin/oauth-client-form", () => ({ OAuthClientForm: ({ onSubmit }: { onSubmit: (data: unknown) => Promise<void> }) => <button onClick={() => void onSubmit({ client_name: "Test client", client_type: "third_party" }).catch(() => undefined)}>submit fixture</button> }));
+const confidential = { client_id: "fixture-id", client_secret: "fixture-secret" };
 beforeEach(() => mockCreate.mockReset());
-it("keeps the form open on Escape while creation is pending and delivers the one-time secret", async () => {
-  let resolve!: (secret: string) => void;
-  mockCreate.mockImplementation(() => new Promise<string>(r => { resolve = r; }));
+it("keeps the form open on Escape while creation is pending and delivers the client_id with the one-time secret", async () => {
+  let resolve!: (client: typeof confidential) => void;
+  mockCreate.mockImplementation(() => new Promise<typeof confidential>(r => { resolve = r; }));
   render(<Page />);
   fireEvent.click(screen.getByRole("button", { name: "注册客户端" }));
   fireEvent.click(screen.getByRole("button", { name: "submit fixture" }));
@@ -16,15 +17,16 @@ it("keeps the form open on Escape while creation is pending and delivers the one
   fireEvent.keyDown(document.activeElement!, { key: "Escape" });
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "关闭" })).not.toBeInTheDocument();
-  await act(async () => resolve("fixture-secret"));
+  await act(async () => resolve(confidential));
   expect(await screen.findByDisplayValue("fixture-secret")).toBeInTheDocument();
+  expect(screen.getByDisplayValue("fixture-id")).toBeInTheDocument();
   fireEvent.keyDown(document.activeElement!, { key: "Escape" });
   expect(screen.getByDisplayValue("fixture-secret")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "我知道了" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 it("keeps a failed creation open and allows an explicit retry", async () => {
-  mockCreate.mockRejectedValueOnce(new Error("503")).mockResolvedValueOnce("retry-secret");
+  mockCreate.mockRejectedValueOnce(new Error("503")).mockResolvedValueOnce(confidential);
   render(<Page />);
   fireEvent.click(screen.getByRole("button", { name: "注册客户端" }));
   fireEvent.click(screen.getByRole("button", { name: "submit fixture" }));
@@ -32,5 +34,13 @@ it("keeps a failed creation open and allows an explicit retry", async () => {
   await act(async () => {});
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "submit fixture" }));
-  expect(await screen.findByDisplayValue("retry-secret")).toBeInTheDocument();
+  expect(await screen.findByDisplayValue("fixture-secret")).toBeInTheDocument();
+});
+it("shows a public client's client_id without a secret row", async () => {
+  mockCreate.mockResolvedValue({ client_id: "public-id", client_secret: null });
+  render(<Page />);
+  fireEvent.click(screen.getByRole("button", { name: "注册客户端" }));
+  fireEvent.click(screen.getByRole("button", { name: "submit fixture" }));
+  expect(await screen.findByDisplayValue("public-id")).toBeInTheDocument();
+  expect(screen.queryByLabelText("Client Secret")).not.toBeInTheDocument();
 });

@@ -45,11 +45,13 @@ export default function AdminOAuthClientsPage() {
   const formBusy = submitting || mutationLoading;
   const [secretDialog, setSecretDialog] = useState<{
     open: boolean;
+    clientId: string;
     name: string;
     secret: string;
     mode: "create" | "rotate";
   }>({
     open: false,
+    clientId: "",
     name: "",
     secret: "",
     mode: "create",
@@ -74,10 +76,19 @@ export default function AdminOAuthClientsPage() {
         setFormOpen(false);
       } else {
         const createData = data as AdminCreateOAuthClientRequest;
-        const secret = await createOAuthClient(createData);
+        const created = await createOAuthClient(createData);
         setFormOpen(false);
-        if (secret) {
-          setSecretDialog({ open: true, name: createData.client_name, secret, mode: "create" });
+        // A public client has no secret, but its client_id is still the only
+        // credential the integrator ever receives, so the dialog opens without a
+        // secret too rather than leaving a toast as the sole confirmation.
+        if (created?.client_id) {
+          setSecretDialog({
+            open: true,
+            clientId: created.client_id,
+            name: createData.client_name,
+            secret: created.client_secret ?? "",
+            mode: "create",
+          });
         }
       }
     } catch {
@@ -116,12 +127,12 @@ export default function AdminOAuthClientsPage() {
   const handleRotateConfirm = async () => {
     if (!rotateConfirm || mutatingRef.current) return;
     mutatingRef.current = true;
-    const { id, client_name: name } = rotateConfirm;
+    const { id, client_id: clientId, client_name: name } = rotateConfirm;
     setRotateConfirm(null);
     try {
       const secret = await rotateOAuthClientSecret(id);
       if (secret) {
-        setSecretDialog({ open: true, name, secret, mode: "rotate" });
+        setSecretDialog({ open: true, clientId, name, secret, mode: "rotate" });
       }
     } finally {
       mutatingRef.current = false;
@@ -243,7 +254,7 @@ export default function AdminOAuthClientsPage() {
         title="确认轮换 client_secret"
         description={
           rotateConfirm
-            ? `确定要为「${rotateConfirm.client_name}」生成新 client_secret 吗？旧 secret 立即失效，相关应用需用新 secret 认证；存量用户会话不受影响。`
+            ? `确定要为「${rotateConfirm.client_name}」生成新 client_secret 吗？旧 secret 立即失效，相关应用需改用新 secret；已登录用户的会话不受影响。`
             : ""
         }
         confirmLabel="轮换"
@@ -273,6 +284,7 @@ export default function AdminOAuthClientsPage() {
         open={secretDialog.open}
         onOpenChange={(open) => setSecretDialog((prev) => ({ ...prev, open, secret: open ? prev.secret : "" }))}
         clientName={secretDialog.name}
+        clientId={secretDialog.clientId}
         clientSecret={secretDialog.secret}
         mode={secretDialog.mode}
       />

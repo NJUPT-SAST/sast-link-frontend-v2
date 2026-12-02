@@ -57,3 +57,39 @@ describe("OAuthClientForm edit-mode partial updates", () => {
     expect(onSubmit).toHaveBeenCalledWith({});
   });
 });
+
+describe("OAuthClientForm client_id", () => {
+  it("keeps the application name as the first field, with client_id below it", () => {
+    render(<OAuthClientForm mode="edit" client={client} onSubmit={jest.fn()} />);
+    const [first, second] = screen.getAllByRole("textbox");
+    expect(first).toHaveAccessibleName("应用名称");
+    expect(second).toHaveAccessibleName("Client ID");
+  });
+
+  it("shows client_id as a read-only field in edit mode", () => {
+    render(<OAuthClientForm mode="edit" client={client} onSubmit={jest.fn()} />);
+    const field = screen.getByLabelText("Client ID");
+    expect(field).toHaveValue("abc123");
+    expect(field).toHaveAttribute("readonly");
+  });
+
+  it("does not render a client_id field before the client exists", () => {
+    render(<OAuthClientForm mode="create" onSubmit={jest.fn()} />);
+    expect(screen.queryByLabelText("Client ID")).not.toBeInTheDocument();
+  });
+});
+
+describe("OAuthClientForm client_type", () => {
+  it("shows the registered type as a read-only value in edit mode, not a select", () => {
+    render(<OAuthClientForm mode="edit" client={client} onSubmit={jest.fn()} />);
+    const field = screen.getByLabelText("客户端类型");
+    expect(field).toHaveValue("第三方应用（third_party）");
+    expect(field).toHaveAttribute("readonly");
+    expect(screen.queryByRole("combobox", { name: "客户端类型" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the type selectable on registration", () => {
+    render(<OAuthClientForm mode="create" onSubmit={jest.fn()} />);
+    expect(screen.getByRole("combobox", { name: "客户端类型" })).toBeEnabled();
+  });
+});

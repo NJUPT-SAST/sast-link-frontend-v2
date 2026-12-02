@@ -1,6 +1,3 @@
-import { useState } from "react";
-import { Copy, Check } from "lucide-react";
-
 import {
   Dialog,
   DialogContent,
@@ -9,40 +6,58 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { AuthFormField } from "@/components/auth/auth-form-field";
-import { message } from "@/lib/message";
 
 interface OAuthClientSecretDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   clientName: string;
+  /** The registrant's client_id — the other half of what an integrator configures. */
+  clientId?: string;
+  /** Empty for a public (first_party) registration, which has no secret to show. */
   clientSecret: string;
   /** Whether the secret was just created (registration) or rotated. */
   mode?: "create" | "rotate";
+}
+
+function CredentialRow({
+  id,
+  label,
+  value,
+  copyLabel,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  copyLabel: string;
+}) {
+  return (
+    <div className="flex items-start gap-2">
+      <div className="min-w-0 flex-1">
+        <AuthFormField id={id} label={label} value={value} readOnly />
+      </div>
+      <CopyButton
+        value={value}
+        label={copyLabel}
+        variant="outline"
+        size="icon"
+        className="mt-[30px] size-12 shrink-0"
+      />
+    </div>
+  );
 }
 
 export function OAuthClientSecretDialog({
   open,
   onOpenChange,
   clientName,
+  clientId,
   clientSecret,
   mode = "create",
 }: OAuthClientSecretDialogProps) {
-  const [copied, setCopied] = useState(false);
   const isRotate = mode === "rotate";
-
-  const handleCopy = async () => {
-    // clipboard.writeText rejects on non-secure origins and denied permissions;
-    // the secret is shown once, so a silent failure here means the admin leaves
-    // believing they saved it. Surface it instead.
-    try {
-      await navigator.clipboard.writeText(clientSecret);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      message.error("复制失败，请手动选择复制");
-    }
-  };
+  const hasSecret = clientSecret !== "";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -59,30 +74,28 @@ export function OAuthClientSecretDialog({
           <DialogDescription className="text-muted-foreground">
             {isRotate
               ? `「${clientName}」的新 client_secret 仅显示一次，请立即保存。`
-              : `「${clientName}」已创建。client_secret 仅显示一次，请立即保存。`}
+              : hasSecret
+                ? `「${clientName}」已创建。Client ID 用于发起授权，client_secret 仅显示一次，请立即保存。`
+                : `「${clientName}」已创建。该应用没有 client_secret，接入方只需 Client ID。`}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 py-4">
-          <div className="flex items-start gap-2">
-            <div className="flex-1">
-              <AuthFormField
-                id="client_secret"
-                label="Client Secret"
-                value={clientSecret}
-                readOnly
-              />
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="mt-[30px] size-12 shrink-0"
-              onClick={handleCopy}
-              aria-label="复制"
-            >
-              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-            </Button>
-          </div>
+          {clientId ? (
+            <CredentialRow
+              id="client_id"
+              label="Client ID"
+              value={clientId}
+              copyLabel="复制 Client ID"
+            />
+          ) : null}
+          {hasSecret ? (
+            <CredentialRow
+              id="client_secret"
+              label="Client Secret"
+              value={clientSecret}
+              copyLabel="复制 Client Secret"
+            />
+          ) : null}
           <Button onClick={() => onOpenChange(false)} className="w-full">
             我知道了
           </Button>
