@@ -13,7 +13,7 @@ import { toApiError } from "@/lib/api/errors";
 import {
   CODE_ALUMNI_ACCOUNT_MISSING,
   CODE_ALUMNI_BOUND_EMAIL_LIMIT,
-  CODE_ALUMNI_REQUEST_REVIEWED,
+  CODE_REQUEST_REVIEWED,
   CODE_STUDENT_ID_OCCUPIED,
 } from "@/lib/api/error-codes";
 import { message } from "@/lib/message";
@@ -112,7 +112,7 @@ function ReviewDialogSession({
       // Someone else already ruled on this ticket (or the button was double
       // clicked). Nothing here can succeed on retry, so close and let the list
       // refresh show the verdict that won.
-      if (apiError.code === CODE_ALUMNI_REQUEST_REVIEWED) {
+      if (apiError.code === CODE_REQUEST_REVIEWED) {
         message.warning("该申请已被处理，请查看最新状态");
         close();
         return;
@@ -158,7 +158,7 @@ function ReviewDialogSession({
     } catch (caught) {
       if (!mounted.current) return;
       const apiError = toApiError(caught);
-      if (apiError.code === CODE_ALUMNI_REQUEST_REVIEWED) {
+      if (apiError.code === CODE_REQUEST_REVIEWED) {
         message.warning("该申请已被处理，请查看最新状态");
         close();
         return;

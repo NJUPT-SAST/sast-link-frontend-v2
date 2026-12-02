@@ -4,7 +4,7 @@ describe("canAccessAdminPath", () => {
   it("does not use the overview as permission for every admin subroute", () => {
     expect(canAccessAdminPath("/admin", "manager")).toBe(true);
     expect(canAccessAdminPath("/admin/users/edit", "manager")).toBe(true);
-    for (const path of ["/admin/oauth-clients", "/admin/audit-logs", "/admin/alumni-requests"]) {
+    for (const path of ["/admin/oauth-clients", "/admin/audit-logs", "/admin/requests", "/admin/requests/alumni", "/admin/requests/some-future-kind"]) {
       expect(canAccessAdminPath(path, "manager")).toBe(false);
       expect(canAccessAdminPath(path, "lecturer")).toBe(false);
       expect(canAccessAdminPath(path, "admin")).toBe(true);

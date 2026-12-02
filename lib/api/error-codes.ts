@@ -44,7 +44,7 @@ export const CODE_ALUMNI_REQUEST_PENDING = 40906;
 
 /** A verdict was already recorded — typically a double click, or a colleague who
  *  ruled on the same ticket first. */
-export const CODE_ALUMNI_REQUEST_REVIEWED = 42204;
+export const CODE_REQUEST_REVIEWED = 42204;
 
 /** Rate limiting — the request limiter and account lockout share this one code
  *  because the client's duty is identical: back off. The response carries HTTP
