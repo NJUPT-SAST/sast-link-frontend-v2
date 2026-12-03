@@ -102,7 +102,8 @@ describe("OAuthClientForm client_type", () => {
 });
 
 describe("OAuthClientForm owner-edit mode", () => {
-  const capabilityClient: AdminOAuthClient = { ...client, scopes: ["openid", "user:read"] };
+  const adminScopedClient: AdminOAuthClient = { ...client, scopes: ["openid", "admin:read"] };
+  const userScopedClient: AdminOAuthClient = { ...client, scopes: ["openid", "user:read"] };
 
   it("fixes the scopes and hides the owner picker, submitting only the owner-writable fields", async () => {
     const onSubmit = jest.fn().mockResolvedValue(undefined);
@@ -117,15 +118,23 @@ describe("OAuthClientForm owner-edit mode", () => {
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("owner_user_id");
   });
 
-  it("locks a capability-scoped client down to its name", () => {
-    render(<OAuthClientForm mode="owner-edit" client={capabilityClient} onSubmit={jest.fn()} />);
+  it("locks an admin-scoped client down to its name", () => {
+    render(<OAuthClientForm mode="owner-edit" client={adminScopedClient} onSubmit={jest.fn()} />);
     expect(screen.getByLabelText("应用名称")).not.toBeDisabled();
     expect(screen.getByPlaceholderText("https://app.example.com/callback")).toBeDisabled();
     expect(screen.getByLabelText("启用该客户端")).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "刷新令牌" })).toBeDisabled();
     expect(
-      screen.getByText("含 user:* 权限的客户端只能改名或删除。"),
+      screen.getByText("含 admin:* 权限的客户端只能改名或删除。"),
     ).toBeInTheDocument();
+  });
+
+  it("leaves a user-scoped client fully editable: user:* reach only the consenting user's own record", () => {
+    render(<OAuthClientForm mode="owner-edit" client={userScopedClient} onSubmit={jest.fn()} />);
+    expect(screen.getByPlaceholderText("https://app.example.com/callback")).not.toBeDisabled();
+    expect(screen.getByLabelText("启用该客户端")).not.toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "刷新令牌" })).not.toBeDisabled();
+    expect(screen.queryByText(/只能改名或删除/)).not.toBeInTheDocument();
   });
 
   it("keeps the owner picker on the console's edit mode", () => {

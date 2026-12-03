@@ -20,7 +20,7 @@ jest.mock("@/components/admin/oauth-client-list", () => ({
       <button onClick={() => onToggleActive(clients[0])}>toggle</button>
     </div>
   ),
-  hasCapabilityScope: () => false,
+  hasAdminScope: () => false,
 }));
 let mockFormSubmit: ((data: Record<string, unknown>) => Promise<void>) | null = null;
 jest.mock("@/components/admin/oauth-client-form", () => ({

@@ -112,12 +112,13 @@ describe("OAuthClientList owners", () => {
 
 });
 
-it("locks the active toggle on a capability-scoped client when the owner surface asks", () => {
-  const capability: AdminOAuthClient = { ...thirdPartyClient, scopes: ["openid", "user:read"] as Scope[] };
+it("locks the active toggle on an admin-scoped client when the owner surface asks", () => {
+  const adminScoped: AdminOAuthClient = { ...thirdPartyClient, scopes: ["openid", "admin:read"] as Scope[] };
+  const userScoped: AdminOAuthClient = { ...thirdPartyClient, scopes: ["openid", "user:read"] as Scope[] };
   render(
     <OAuthClientList
-      clients={[capability, thirdPartyClient]}
-      lockCapabilityToggle
+      clients={[adminScoped, userScoped, thirdPartyClient]}
+      lockAdminScopeToggle
       onEdit={noop}
       onToggleActive={noop}
       onDelete={noop}
@@ -125,6 +126,8 @@ it("locks the active toggle on a capability-scoped client when the owner surface
   );
   const toggles = screen.getAllByRole("button", { name: "停用" });
   expect(toggles[0]).toBeDisabled();
-  expect(toggles[0]).toHaveAttribute("title", "含 user:* 权限的客户端只能由管理员启停");
+  expect(toggles[0]).toHaveAttribute("title", "含 admin:* 权限的客户端只能由管理员启停");
+  // user:* is the owner's to maintain: the backend refuses nothing on it.
   expect(toggles[1]).not.toBeDisabled();
+  expect(toggles[2]).not.toBeDisabled();
 });

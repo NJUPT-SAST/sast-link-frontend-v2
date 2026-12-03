@@ -26,7 +26,9 @@ function owner(user: ReturnType<typeof me>) {
   if (!["lecturer", "manager", "admin"].includes(user.profile.role)) return fail(403, 40300, "无权限");
   return null;
 }
-const hasCapability = (c: AdminOAuthClient) => c.scopes.some((s) => s.startsWith("admin:") || s.startsWith("user:"));
+// Mirrors the backend's checkOwnerSurface: only an admin scope locks a client
+// down to its name for its owner; user:* reach only the consenting user's record.
+const hasAdminScope = (c: AdminOAuthClient) => c.scopes.some((s) => s.startsWith("admin:"));
 const everyClient = () => [...adminMockOAuthClients, ...ownedMockClients];
 const now = () => new Date().toISOString();
 let nextClientPk = 100;
@@ -59,7 +61,7 @@ export const ownedClientHandlers = [
     const body = (await request.json()) as OwnedOAuthClientUpdateRequest & Record<string, unknown>;
     if (body.scopes !== undefined || body.owner_user_id !== undefined) return fail(400, 40000, "请求参数错误");
     const touchesBeyondName = body.redirect_uris !== undefined || body.is_active !== undefined || body.grant_types !== undefined;
-    if (hasCapability(client) && touchesBeyondName) return fail(403, 40300, "持有能力 scope 的客户端只能由控制台维护，所有者仅可改名");
+    if (hasAdminScope(client) && touchesBeyondName) return fail(403, 40300, "持有 admin:* 的客户端只能由控制台维护，所有者仅可改名");
     if (body.is_active === true && client.client_type === "third_party" && unclaimedClientIds.has(client.id)) {
       return fail(403, 40300, "该客户端尚未生成密钥，激活前请先由申请人领取");
     }

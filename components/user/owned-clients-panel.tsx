@@ -87,7 +87,7 @@ export function OwnedClientsPanel() {
           )
         }
         onDelete={setDeleteConfirm}
-        lockCapabilityToggle
+        lockAdminScopeToggle
       />
       {clients.some((client) => client.client_type === "third_party" && !client.is_active) && (
         <p className="text-xs text-tertiary">

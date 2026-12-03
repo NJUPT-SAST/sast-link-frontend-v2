@@ -19,7 +19,7 @@ import {
 } from "@/lib/validations/admin";
 import { CLIENT_TYPE_LABELS, formatScope } from "@/lib/constants/admin";
 import { OwnerPicker } from "@/components/admin/owner-picker";
-import { hasCapabilityScope } from "@/components/admin/oauth-client-list";
+import { hasAdminScope } from "@/components/admin/oauth-client-list";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { DotLoading } from "@/components/ui/dot-loading";
@@ -176,9 +176,9 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
   const isRequest = mode === "request";
   const isCreate = mode === "create" || isRequest;
   const isOwner = mode === "owner-edit";
-  // On the owner surface a capability-scoped client is rename-only: disabling it
-  // is an operator's kill switch, and its callbacks carry capability codes.
-  const locked = isOwner && !!client && hasCapabilityScope(client);
+  // On the owner surface an admin-scoped client is rename-only: disabling it is
+  // an operator's kill switch, and its callbacks carry admin capability codes.
+  const locked = isOwner && !!client && hasAdminScope(client);
 
   const form = useForm<AdminOAuthClientFormValues>({
     resolver: zodResolver(adminOAuthClientSchema),
@@ -493,7 +493,7 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
           )}
           {locked && (
             <p className="mb-2 text-xs text-tertiary">
-              含 user:* 权限的客户端只能改名或删除。
+              含 admin:* 权限的客户端只能改名或删除。
             </p>
           )}
           {selectedScopes.length > 0 && (
