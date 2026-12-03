@@ -36,7 +36,8 @@ export interface RequestQueuePage {
 interface RequestQueueProps {
   title: string;
   status: RequestQueueStatusFilter;
-  keyword: RequestQueueKeywordFilter;
+  /** Omitted on kinds the backend offers no keyword search for. */
+  keyword?: RequestQueueKeywordFilter;
   /** Kind-specific controls, rendered after the two shared filters. */
   extraFilters?: ReactNode;
   /** A note under the filter row, for filter combinations that read as
@@ -50,6 +51,9 @@ interface RequestQueueProps {
   onPageSizeChange: (pageSize: number) => void;
   /** The kind's list body. */
   children: ReactNode;
+  /** Rendered at the right end of the title row — a kind switch, for queues
+   *  that share a surface. */
+  headerExtra?: ReactNode;
   /** Content that must outlive the list branches — a review dialog whose result
    *  is the only copy of something, for instance, must not be unmounted by a
    *  refresh that turns into a loading or error state. */
@@ -57,7 +61,8 @@ interface RequestQueueProps {
 }
 
 /** The shared frame of a request queue: title, the two filters every kind has
- *  (status, keyword), kind-specific filters, the list, and pagination. What a
+ *  (status, and keyword where the kind supports one), kind-specific filters, the
+ *  list, and pagination. What a
  *  row shows and how it is reviewed stay with the kind. */
 export function RequestQueue({
   title,
@@ -73,6 +78,7 @@ export function RequestQueue({
   onPageSizeChange,
   children,
   overlay,
+  headerExtra,
 }: RequestQueueProps) {
   // The filters stay on screen in every state: an error may well be caused by the
   // current filter, and the reviewer has to be able to clear it.
@@ -97,8 +103,9 @@ export function RequestQueue({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="type-title2">{title}</h1>
+        {headerExtra}
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -114,21 +121,23 @@ export function RequestQueue({
             ))}
           </Select>
         </div>
-        <div className="flex-1">
-          <label htmlFor="keyword" className="mb-1.5 block text-xs text-muted-foreground">
-            关键词
-          </label>
-          <input
-            id="keyword"
-            className={queueControlClass}
-            placeholder={keyword.placeholder}
-            defaultValue={keyword.value}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter") return;
-              keyword.onChange(event.currentTarget.value.trim());
-            }}
-          />
-        </div>
+        {keyword && (
+          <div className="flex-1">
+            <label htmlFor="keyword" className="mb-1.5 block text-xs text-muted-foreground">
+              关键词
+            </label>
+            <input
+              id="keyword"
+              className={queueControlClass}
+              placeholder={keyword.placeholder}
+              defaultValue={keyword.value}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter") return;
+                keyword.onChange(event.currentTarget.value.trim());
+              }}
+            />
+          </div>
+        )}
         {extraFilters}
       </div>
 

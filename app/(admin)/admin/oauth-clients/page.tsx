@@ -16,6 +16,7 @@ import {
 import { useAdminMutations } from "@/hooks/use-admin-mutations";
 import { useUserProfileStore } from "@/store/use-user-profile-store";
 import { OwnedClientsPanel } from "@/components/user/owned-clients-panel";
+import { ClientRequestSection } from "@/components/user/client-request-section";
 import { OAuthClientList } from "@/components/admin/oauth-client-list";
 import { OAuthClientForm } from "@/components/admin/oauth-client-form";
 import { OAuthClientSecretDialog } from "@/components/admin/oauth-client-secret-dialog";
@@ -51,6 +52,7 @@ function OwnerHalf() {
         </p>
       </div>
       <OwnedClientsPanel />
+      <ClientRequestSection />
     </div>
   );
 }

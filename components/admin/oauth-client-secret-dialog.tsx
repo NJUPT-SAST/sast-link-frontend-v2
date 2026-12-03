@@ -18,7 +18,8 @@ interface OAuthClientSecretDialogProps {
   /** Empty for a public (first_party) registration, which has no secret to show. */
   clientSecret: string;
   /** Whether the secret was just created (registration) or rotated. */
-  mode?: "create" | "rotate";
+  /** claim: the applicant's one-time generation of an approved client's secret. */
+  mode?: "create" | "rotate" | "claim";
 }
 
 function CredentialRow({
@@ -57,6 +58,7 @@ export function OAuthClientSecretDialog({
   mode = "create",
 }: OAuthClientSecretDialogProps) {
   const isRotate = mode === "rotate";
+  const isClaim = mode === "claim";
   const hasSecret = clientSecret !== "";
 
   return (
@@ -69,10 +71,10 @@ export function OAuthClientSecretDialog({
       >
         <DialogHeader>
           <DialogTitle className="type-title3">
-            {isRotate ? "client_secret 已轮换" : "客户端注册成功"}
+            {isClaim ? "client_secret 已生成" : isRotate ? "client_secret 已轮换" : "客户端注册成功"}
           </DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            {isRotate
+            {isRotate || isClaim
               ? `「${clientName}」的新 client_secret 仅显示一次，请立即保存。`
               : hasSecret
                 ? `「${clientName}」已创建。Client ID 用于发起授权，client_secret 仅显示一次，请立即保存。`

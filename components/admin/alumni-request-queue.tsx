@@ -17,6 +17,7 @@ import {
   RequestQueueHint,
   type RequestQueueFilterOption,
 } from "@/components/admin/request-queue";
+import { RequestKindSwitch } from "@/components/admin/request-kind-tabs";
 import { AlumniRequestList } from "@/components/admin/alumni-request-list";
 import { AlumniRequestReviewDialog } from "@/components/admin/alumni-request-review-dialog";
 
@@ -97,8 +98,10 @@ export function AlumniRequestQueue() {
   const updateFilters = (next: AlumniRequestListParams) => setFilters(next);
 
   return (
+    <>
     <RequestQueue
-      title="建号申请"
+      title="校友建号"
+      headerExtra={<RequestKindSwitch />}
       status={{
         value: filters.status ?? "",
         options: STATUS_OPTIONS,
@@ -177,5 +180,6 @@ export function AlumniRequestQueue() {
         onResend={(request) => void handleResend(request)}
       />
     </RequestQueue>
+    </>
   );
 }

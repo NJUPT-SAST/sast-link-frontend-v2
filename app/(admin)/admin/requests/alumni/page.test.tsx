@@ -13,7 +13,7 @@ import Page from "./page";
 
 it("mounts the alumni queue inside the queue centre", () => {
   render(<Page />);
-  expect(screen.getByRole("heading", { level: 1, name: "建号申请" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "校友建号" })).toBeInTheDocument();
   expect(screen.getByLabelText("状态")).toBeInTheDocument();
   expect(screen.getByLabelText("通知送达")).toBeInTheDocument();
 });

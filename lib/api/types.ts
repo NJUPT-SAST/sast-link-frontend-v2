@@ -582,3 +582,60 @@ export interface RejectAlumniRequestRequest {
    *  audit's own explanation, not just the mail body. */
   silent?: boolean;
 }
+
+/** A registration request filed by a lecturer-or-above member (backend §3.9).
+ *  Same registration fields as a client plus the applicant, the verdict and the
+ *  approved client's public id. */
+export interface OAuthClientRequest {
+  id: number;
+  requester_user_id: number;
+  client_name: string;
+  description: string;
+  client_type: ClientType;
+  redirect_uris: string[];
+  grant_types: GrantType[];
+  scopes: Scope[];
+  status: "pending" | "approved" | "rejected";
+  reject_reason: string;
+  /** The approved client's public identifier; null before approval and after
+   *  that client was deleted. */
+  client_id: string | null;
+  /** Approved + third_party + secret not yet claimed: the client exists,
+   *  inactive, until the claim generates its secret and activates it. */
+  secret_pending: boolean;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** What the applicant submits. `admin:*` is refused by the backend; `user:*`
+ *  may be asked for and is granted on approval. */
+export interface OAuthClientRequestSubmit {
+  client_name: string;
+  description: string;
+  client_type: ClientType;
+  redirect_uris: string[];
+  grant_types: GrantType[];
+  scopes: Scope[];
+}
+
+export interface OAuthClientRequestListData {
+  requests: OAuthClientRequest[];
+}
+
+export interface OAuthClientRequestPageData extends OAuthClientRequestListData {
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface OAuthClientRequestClaimData {
+  client_id: string;
+  client_secret: string;
+}
+
+export interface AdminOAuthClientRequestListParams {
+  page?: number;
+  page_size?: number;
+  status?: OAuthClientRequest["status"];
+}

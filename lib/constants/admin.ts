@@ -15,7 +15,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   // The backend gates the whole surface (listing included) on the admin role.
   // The group index, not a kind: canAccessAdminPath matches a path against the
   // entry's href by prefix, so every kind under /admin/requests/ resolves to it.
-  { label: "工单中心", href: "/admin/requests", roles: ["admin"] },
+  { label: "工单", href: "/admin/requests", roles: ["admin"] },
   // Admin sees the whole registry and manages owners; lecturer and manager see
   // the registrations they own through the owner surface. One page, two halves,
   // decided by role inside the page.
