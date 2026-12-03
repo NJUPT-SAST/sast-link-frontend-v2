@@ -17,11 +17,17 @@ it("describes an absent owner as the acting administrator on create and as uncla
   expect(screen.getByText("未认领")).toBeInTheDocument();
 });
 
-it("shows the current owner by name and lets the operator unclaim", () => {
-  const onChange = jest.fn();
-  render(<OwnerPicker id="o" isCreate={false} value={7} ownerNames={{ 7: "刘华强" }} onChange={onChange} />);
+it("shows the current owner by name, with no way to clear it on an edit", () => {
+  render(<OwnerPicker id="o" isCreate={false} value={7} ownerNames={{ 7: "刘华强" }} onChange={jest.fn()} />);
   expect(screen.getByText("刘华强").tagName).toBe("STRONG");
-  fireEvent.click(screen.getByRole("button", { name: "设为未认领" }));
+  // An owner is replaced, never cleared: the backend reads null as "no change".
+  expect(screen.queryByRole("button", { name: "设为未认领" })).toBeNull();
+});
+
+it("lets the operator clear a picked owner on a create", () => {
+  const onChange = jest.fn();
+  render(<OwnerPicker id="o" isCreate value={7} ownerNames={{ 7: "刘华强" }} onChange={onChange} />);
+  fireEvent.click(screen.getByRole("button", { name: "清除" }));
   expect(onChange).toHaveBeenCalledWith(null);
 });
 

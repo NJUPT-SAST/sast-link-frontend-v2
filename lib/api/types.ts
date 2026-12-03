@@ -376,8 +376,9 @@ export interface AdminCreateOAuthClientRequest {
   redirect_uris: string[];
   grant_types: GrantType[];
   scopes: Scope[];
-  /** Omitted means the acting administrator. */
-  owner_user_id?: number | null;
+  /** Omitted means the acting administrator; null is not accepted — the backend
+   *  reads it as omitted. */
+  owner_user_id?: number;
 }
 
 export interface AdminUpdateOAuthClientRequest {
@@ -386,8 +387,11 @@ export interface AdminUpdateOAuthClientRequest {
   is_active?: boolean;
   grant_types?: GrantType[];
   scopes?: Scope[];
-  /** Reassigns the registration; the built-in client cannot take an owner. */
-  owner_user_id?: number | null;
+  /** Reassigns the registration; the built-in client cannot take an owner. Not
+   *  nullable: an owner is replaced, never cleared — the backend reads null as
+   *  omitted, and unclaimed only arises from the built-in client, pre-ownership
+   *  rows and a purged owner. */
+  owner_user_id?: number;
 }
 
 /** The owner surface's partial update: a scope grant and an ownership change are

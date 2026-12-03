@@ -11,7 +11,9 @@ import { cn } from "@/lib/utils";
 interface OwnerPickerProps {
   id: string;
   /** Whether the registration is being created (an absent owner means the
-   *  acting administrator) or edited (an absent owner means unclaimed). */
+   *  acting administrator, and the pick can be cleared) or edited (an absent
+   *  owner means unclaimed; the pick can only be replaced, never cleared — the
+   *  backend reads null as "no change"). */
   isCreate: boolean;
   /** The owner currently in effect: a user id, or null for none. */
   value: number | null;
@@ -54,14 +56,16 @@ export function OwnerPicker({ id, isCreate, value, ownerNames, onChange, disable
         ) : (
           <span>
             当前：<strong>{ownerNames?.[value] ?? `用户 #${value}`}</strong>
-            <button
-              type="button"
-              className="ml-2 text-xs text-destructive hover:underline"
-              onClick={() => onChange(null)}
-              disabled={disabled}
-            >
-              {isCreate ? "清除" : "设为未认领"}
-            </button>
+            {isCreate && (
+              <button
+                type="button"
+                className="ml-2 text-xs text-destructive hover:underline"
+                onClick={() => onChange(null)}
+                disabled={disabled}
+              >
+                清除
+              </button>
+            )}
           </span>
         )}
       </div>

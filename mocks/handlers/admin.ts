@@ -543,7 +543,9 @@ export const adminHandlers = [
       client.client_name = body.client_name;
       hasUpdate = true;
     }
-    if (body.owner_user_id !== undefined) {
+    // Mirrors the backend: null decodes as an absent field, so it never changes
+    // the owner.
+    if (body.owner_user_id != null) {
       client.owner_user_id = body.owner_user_id;
       hasUpdate = true;
     }

@@ -136,7 +136,12 @@ function toUpdateRequest(
     if (values.scopes.join("\u0000") !== client.scopes.join("\u0000")) {
       request.scopes = values.scopes;
     }
-    if (values.owner_user_id !== client.owner_user_id) request.owner_user_id = values.owner_user_id;
+    // An edit replaces an owner, it never clears one: null is how the form holds
+    // an unclaimed legacy row, and the backend would read a submitted null as
+    // "no change" anyway.
+    if (values.owner_user_id != null && values.owner_user_id !== client.owner_user_id) {
+      request.owner_user_id = values.owner_user_id;
+    }
   }
   return request;
 }
