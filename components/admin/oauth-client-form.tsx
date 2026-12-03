@@ -9,6 +9,7 @@ import type {
   AdminCreateOAuthClientRequest,
   AdminOAuthClient,
   AdminUpdateOAuthClientRequest,
+  OwnedOAuthClientUpdateRequest,
   Scope,
 } from "@/lib/api/types";
 import {
@@ -16,6 +17,8 @@ import {
   type AdminOAuthClientFormValues,
 } from "@/lib/validations/admin";
 import { formatScope } from "@/lib/constants/admin";
+import { OwnerPicker } from "@/components/admin/owner-picker";
+import { hasCapabilityScope } from "@/components/admin/oauth-client-list";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { DotLoading } from "@/components/ui/dot-loading";
@@ -81,29 +84,38 @@ const selectClass =
   "h-12 w-full rounded-lg border border-input bg-card px-3.5 text-base focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25";
 
 interface OAuthClientFormProps {
-  mode: "create" | "edit";
+  /** owner-edit is the owner panel's mode: the scopes are fixed, the owner is
+   *  not a field, and on a capability-scoped client only the name is editable. */
+  mode: "create" | "edit" | "owner-edit";
   client?: AdminOAuthClient;
-  onSubmit: (data: AdminCreateOAuthClientRequest | AdminUpdateOAuthClientRequest) => Promise<void>;
+  onSubmit: (
+    data: AdminCreateOAuthClientRequest | AdminUpdateOAuthClientRequest | OwnedOAuthClientUpdateRequest,
+  ) => Promise<void>;
   loading?: boolean;
   /** Renders the secret-rotation strip inside the form for a confidential
    *  third-party client being edited. */
   onRotateSecret?: (client: AdminOAuthClient) => void;
+  /** Resolved owner names, so the owner picker can show the current owner by name. */
+  ownerNames?: Record<number, string>;
 }
 
 function toCreateRequest(values: AdminOAuthClientFormValues): AdminCreateOAuthClientRequest {
-  return {
+  const request: AdminCreateOAuthClientRequest = {
     client_name: values.client_name,
     client_type: values.client_type,
     redirect_uris: values.redirect_uris,
     grant_types: values.grant_types,
     scopes: values.scopes,
   };
+  if (values.owner_user_id != null) request.owner_user_id = values.owner_user_id;
+  return request;
 }
 
 function toUpdateRequest(
   client: AdminOAuthClient,
   values: AdminOAuthClientFormValues,
-): AdminUpdateOAuthClientRequest {
+  ownerSurface = false,
+): AdminUpdateOAuthClientRequest | OwnedOAuthClientUpdateRequest {
   // Partial update: only fields that actually changed are submitted. The backend
   // refuses to touch redirect_uris on a capability-scoped client, and refuses to
   // grant a capability scope in the same request as a redirect_uris rewrite, so
@@ -118,14 +130,23 @@ function toUpdateRequest(
   if (values.grant_types.join("\u0000") !== client.grant_types.join("\u0000")) {
     request.grant_types = values.grant_types;
   }
-  if (values.scopes.join("\u0000") !== client.scopes.join("\u0000")) {
-    request.scopes = values.scopes;
+  // The owner surface's request type has neither field; the backend's strict
+  // decoder would refuse them, so they never enter the request there.
+  if (!ownerSurface) {
+    if (values.scopes.join("\u0000") !== client.scopes.join("\u0000")) {
+      request.scopes = values.scopes;
+    }
+    if (values.owner_user_id !== client.owner_user_id) request.owner_user_id = values.owner_user_id;
   }
   return request;
 }
 
-export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRotateSecret }: OAuthClientFormProps) {
+export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRotateSecret, ownerNames }: OAuthClientFormProps) {
   const isCreate = mode === "create";
+  const isOwner = mode === "owner-edit";
+  // On the owner surface a capability-scoped client is rename-only: disabling it
+  // is an operator's kill switch, and its callbacks carry capability codes.
+  const locked = isOwner && !!client && hasCapabilityScope(client);
 
   const form = useForm<AdminOAuthClientFormValues>({
     resolver: zodResolver(adminOAuthClientSchema),
@@ -136,6 +157,7 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
       grant_types: client?.grant_types ?? ["authorization_code"],
       scopes: client?.scopes ?? ["openid"],
       is_active: client?.is_active ?? true,
+      owner_user_id: client?.owner_user_id ?? null,
     },
   });
 
@@ -213,6 +235,7 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
           grant_types: client.grant_types,
           scopes: client.scopes,
           is_active: client.is_active,
+          owner_user_id: client.owner_user_id,
         },
         { keepDirtyValues: true },
       );
@@ -223,7 +246,7 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
     if (isCreate) {
       await onSubmit(toCreateRequest(values));
     } else if (client) {
-      await onSubmit(toUpdateRequest(client, values));
+      await onSubmit(toUpdateRequest(client, values, isOwner));
     }
   };
 
@@ -334,6 +357,7 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
                         placeholder="https://app.example.com/callback"
                         invalid={fieldState.invalid}
                         error={fieldState.error?.message}
+                        disabled={locked}
                       />
                     </FormItem>
                   )}
@@ -345,6 +369,7 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
                     size="icon"
                     className="size-12 shrink-0"
                     onClick={() => removeRedirectUri(index)}
+                    disabled={locked}
                     aria-label="删除回调地址"
                   >
                     <Trash2 className="size-4" />
@@ -359,7 +384,7 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
             size="sm"
             onClick={addRedirectUri}
             className="mt-2"
-            disabled={redirectUris.length >= 10}
+            disabled={locked || redirectUris.length >= 10}
           >
             <Plus className="mr-1 size-4" />
             添加回调地址
@@ -378,6 +403,7 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
                   type="checkbox"
                   value={opt.value}
                   {...form.register("grant_types")}
+                  disabled={locked}
                   className="size-4 rounded border-input"
                 />
                 {opt.label}
@@ -391,6 +417,16 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
 
         <div>
           <label className="mb-2 block text-[13px] text-muted-foreground">权限范围</label>
+          {isOwner && (
+            <p className="mb-2 text-xs text-tertiary">
+              权限范围由管理员设定。
+            </p>
+          )}
+          {locked && (
+            <p className="mb-2 text-xs text-tertiary">
+              含 user:* 权限的客户端只能改名或删除。
+            </p>
+          )}
           {selectedScopes.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
               {selectedScopes.map((s) => (
@@ -403,9 +439,11 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
               ))}
             </div>
           )}
-          <Button type="button" variant="outline" size="sm" onClick={openScopeDialog}>
-            选择权限范围
-          </Button>
+          {!isOwner && (
+            <Button type="button" variant="outline" size="sm" onClick={openScopeDialog}>
+              选择权限范围
+            </Button>
+          )}
           {form.formState.errors.scopes?.message && (
             <p className="mt-1 text-xs text-destructive">
               {form.formState.errors.scopes.message}
@@ -446,6 +484,16 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
           </DialogContent>
         </Dialog>
 
+        {!isOwner && (
+          <OwnerPicker
+            id="owner_user_id"
+            isCreate={isCreate}
+            value={form.watch("owner_user_id") ?? null}
+            ownerNames={ownerNames}
+            onChange={(owner) => form.setValue("owner_user_id", owner, { shouldDirty: true })}
+          />
+        )}
+
         {!isCreate && (
           <FormField
             control={form.control}
@@ -458,6 +506,7 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
                   checked={field.value}
                   onChange={(e) => field.onChange(e.target.checked)}
                   className="size-4 rounded border-input"
+                  disabled={locked}
                 />
                 <label htmlFor="is_active" className="text-sm">
                   启用该客户端

@@ -1,10 +1,16 @@
-import { canAccessAdminPath, canManageUsers, canWriteTargetUser } from "./permissions";
+import { canAccessAdminPath, canManageUsers, canOwnOAuthClients, canWriteTargetUser } from "./permissions";
 
 describe("canAccessAdminPath", () => {
   it("does not use the overview as permission for every admin subroute", () => {
     expect(canAccessAdminPath("/admin", "manager")).toBe(true);
     expect(canAccessAdminPath("/admin/users/edit", "manager")).toBe(true);
-    for (const path of ["/admin/oauth-clients", "/admin/audit-logs", "/admin/requests", "/admin/requests/alumni", "/admin/requests/some-future-kind"]) {
+    // The registry page doubles as the owner surface: every role that may hold a
+    // client may open it, and sees only its own half.
+    for (const role of ["admin", "manager", "lecturer"]) {
+      expect(canAccessAdminPath("/admin/oauth-clients", role)).toBe(true);
+    }
+    expect(canAccessAdminPath("/admin/oauth-clients", "member")).toBe(false);
+    for (const path of ["/admin/audit-logs", "/admin/requests", "/admin/requests/alumni", "/admin/requests/some-future-kind"]) {
       expect(canAccessAdminPath(path, "manager")).toBe(false);
       expect(canAccessAdminPath(path, "lecturer")).toBe(false);
       expect(canAccessAdminPath(path, "admin")).toBe(true);
@@ -54,5 +60,16 @@ describe("canWriteTargetUser", () => {
     expect(canWriteTargetUser("lecturer", "member")).toBe(false);
     expect(canWriteTargetUser("lecturer", "admin")).toBe(false);
     expect(canWriteTargetUser(undefined, "member")).toBe(false);
+  });
+});
+
+describe("canOwnOAuthClients", () => {
+  it("mirrors the backend's owner roles and nothing wider", () => {
+    expect(canOwnOAuthClients("lecturer")).toBe(true);
+    expect(canOwnOAuthClients("manager")).toBe(true);
+    expect(canOwnOAuthClients("admin")).toBe(true);
+    for (const role of ["member", "freshman", undefined, ""]) {
+      expect(canOwnOAuthClients(role)).toBe(false);
+    }
   });
 });

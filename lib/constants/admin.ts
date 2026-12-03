@@ -16,7 +16,10 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   // The group index, not a kind: canAccessAdminPath matches a path against the
   // entry's href by prefix, so every kind under /admin/requests/ resolves to it.
   { label: "工单中心", href: "/admin/requests", roles: ["admin"] },
-  { label: "OAuth 客户端", href: "/admin/oauth-clients", roles: ["admin"] },
+  // Admin sees the whole registry and manages owners; lecturer and manager see
+  // the registrations they own through the owner surface. One page, two halves,
+  // decided by role inside the page.
+  { label: "OAuth 客户端", href: "/admin/oauth-clients", roles: ["admin", "manager", "lecturer"] },
   { label: "审计日志", href: "/admin/audit-logs", roles: ["admin"] },
 ];
 

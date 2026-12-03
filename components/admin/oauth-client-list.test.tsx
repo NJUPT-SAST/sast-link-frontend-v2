@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import type { AdminOAuthClient } from "@/lib/api/types";
+import type { AdminOAuthClient, Scope } from "@/lib/api/types";
 import { OAuthClientList } from "./oauth-client-list";
 
 const thirdPartyClient: AdminOAuthClient = {
@@ -12,6 +12,7 @@ const thirdPartyClient: AdminOAuthClient = {
   grant_types: ["authorization_code"],
   scopes: ["openid", "profile"],
   is_active: true,
+  owner_user_id: null,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
 };
@@ -25,6 +26,7 @@ const internalClient: AdminOAuthClient = {
   grant_types: ["authorization_code", "refresh_token"],
   scopes: ["openid", "profile", "email"],
   is_active: true,
+  owner_user_id: null,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
 };
@@ -79,4 +81,50 @@ describe("OAuthClientList deletion", () => {
     fireEvent.click(screen.getByRole("button", { name: "删除" }));
     expect(onDelete).toHaveBeenCalledWith(thirdPartyClient);
   });
+});
+
+describe("OAuthClientList owners", () => {
+  it("names the owner under the registration, or marks it unclaimed", () => {
+    const owned = { ...thirdPartyClient, owner_user_id: 7 };
+    render(
+      <OAuthClientList
+        clients={[owned, internalClient]}
+        ownerNames={{ 7: "刘华强" }}
+        onEdit={noop}
+        onToggleActive={noop}
+        onDelete={noop}
+      />,
+    );
+    expect(screen.getAllByText(/所有者：刘华强/)).toHaveLength(1);
+    expect(screen.getAllByText(/所有者：未认领/)).toHaveLength(1);
+  });
+
+  it("falls back to the user id when the name is unresolved and omits the line on the owner panel", () => {
+    const owned = { ...thirdPartyClient, owner_user_id: 9 };
+    render(
+      <OAuthClientList clients={[owned]} ownerNames={{}} onEdit={noop} onToggleActive={noop} onDelete={noop} />,
+    );
+    expect(screen.getByText(/所有者：用户 #9/)).toBeInTheDocument();
+    cleanup();
+    renderList([owned]);
+    expect(screen.queryByText(/所有者/)).not.toBeInTheDocument();
+  });
+
+});
+
+it("locks the active toggle on a capability-scoped client when the owner surface asks", () => {
+  const capability: AdminOAuthClient = { ...thirdPartyClient, scopes: ["openid", "user:read"] as Scope[] };
+  render(
+    <OAuthClientList
+      clients={[capability, thirdPartyClient]}
+      lockCapabilityToggle
+      onEdit={noop}
+      onToggleActive={noop}
+      onDelete={noop}
+    />,
+  );
+  const toggles = screen.getAllByRole("button", { name: "停用" });
+  expect(toggles[0]).toBeDisabled();
+  expect(toggles[0]).toHaveAttribute("title", "含 user:* 权限的客户端只能由管理员启停");
+  expect(toggles[1]).not.toBeDisabled();
 });
