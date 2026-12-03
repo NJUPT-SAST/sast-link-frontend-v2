@@ -17,9 +17,9 @@ import {
   adminOAuthClientSchema,
   type AdminOAuthClientFormValues,
 } from "@/lib/validations/admin";
-import { formatScope } from "@/lib/constants/admin";
+import { CLIENT_TYPE_LABELS, formatScope } from "@/lib/constants/admin";
 import { OwnerPicker } from "@/components/admin/owner-picker";
-import { hasCapabilityScope } from "@/components/admin/oauth-client-list";
+import { hasAdminScope } from "@/components/admin/oauth-client-list";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { DotLoading } from "@/components/ui/dot-loading";
@@ -79,10 +79,12 @@ const SCOPE_OPTIONS = [
   type: "both" | "third_party";
 }>;
 
-const CLIENT_TYPE_OPTIONS = [
-  { value: "first_party", label: "内部应用（first_party）" },
-  { value: "third_party", label: "第三方应用（third_party）" },
-] as const;
+const CLIENT_TYPE_OPTIONS = (["first_party", "third_party"] as const).map((value) => ({
+  value,
+  // The wire value rides along so the console can match it against the docs
+  // and the token endpoint's messages.
+  label: `${CLIENT_TYPE_LABELS[value]}（${value}）`,
+}));
 
 const selectClass =
   "h-12 w-full rounded-lg border border-input bg-card px-3.5 text-base focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25";
@@ -174,9 +176,9 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
   const isRequest = mode === "request";
   const isCreate = mode === "create" || isRequest;
   const isOwner = mode === "owner-edit";
-  // On the owner surface a capability-scoped client is rename-only: disabling it
-  // is an operator's kill switch, and its callbacks carry capability codes.
-  const locked = isOwner && !!client && hasCapabilityScope(client);
+  // On the owner surface an admin-scoped client is rename-only: disabling it is
+  // an operator's kill switch, and its callbacks carry admin capability codes.
+  const locked = isOwner && !!client && hasAdminScope(client);
 
   const form = useForm<AdminOAuthClientFormValues>({
     resolver: zodResolver(adminOAuthClientSchema),
@@ -491,7 +493,7 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
           )}
           {locked && (
             <p className="mb-2 text-xs text-tertiary">
-              含 user:* 权限的客户端只能改名或删除。
+              含 admin:* 权限的客户端只能改名或删除。
             </p>
           )}
           {selectedScopes.length > 0 && (

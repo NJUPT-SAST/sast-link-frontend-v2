@@ -3,6 +3,7 @@
 import type { AlumniRequest } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { ALUMNI_REQUEST_STATUS_LABELS, formatAdminDate } from "@/lib/constants/admin";
+import { RequestStatusBadge } from "@/components/admin/request-status-badge";
 import { Button } from "@/components/ui/button";
 
 interface AlumniRequestListProps {
@@ -15,20 +16,6 @@ interface AlumniRequestListProps {
   onResend?: (request: AlumniRequest) => void;
   /** Id currently being re-sent, so only that row shows a busy button. */
   resendingId?: number | null;
-}
-
-const STATUS_CLASS: Record<string, string> = {
-  pending: "text-foreground",
-  approved: "text-muted-foreground",
-  rejected: "text-destructive",
-};
-
-function StatusBadge({ status }: { status: AlumniRequest["status"] }) {
-  return (
-    <span className={cn("type-tech text-xs", STATUS_CLASS[status])}>
-      {ALUMNI_REQUEST_STATUS_LABELS[status] ?? status}
-    </span>
-  );
 }
 
 /** A recover-intent ticket is a high-risk approval: granting it binds a
@@ -93,7 +80,7 @@ export function AlumniRequestList({
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="type-headline">{request.name}</span>
             <span className="type-tech text-xs text-tertiary">{request.student_id}</span>
-            <StatusBadge status={request.status} />
+            <RequestStatusBadge status={request.status} label={ALUMNI_REQUEST_STATUS_LABELS[request.status]} />
             {request.intent === "recover" && <RecoverBadge />}
             {request.status === "rejected" && request.silently_rejected && (
               <span className="type-tech text-xs text-muted-foreground">

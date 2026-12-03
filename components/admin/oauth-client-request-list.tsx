@@ -2,6 +2,13 @@
 
 import type { OAuthClientRequest } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
+import {
+  CLIENT_TYPE_LABELS,
+  GRANT_TYPE_LABELS,
+  formatAdminDate,
+  formatScope,
+} from "@/lib/constants/admin";
+import { RequestStatusBadge } from "@/components/admin/request-status-badge";
 import { Button } from "@/components/ui/button";
 
 interface OAuthClientRequestListProps {
@@ -18,15 +25,16 @@ const STATUS_LABELS: Record<OAuthClientRequest["status"], string> = {
   rejected: "已驳回",
 };
 
-/** A request carrying a user scope is a capability grant in waiting, so it is
- *  marked for the reviewer's eye. */
-function hasUserScope(request: OAuthClientRequest): boolean {
-  return request.scopes.some((s) => s.startsWith("user:"));
+/** A pending request carrying a user scope is a capability grant in waiting, so
+ *  the card says so the way a recover ticket announces its risk: destructive
+ *  border and pill. The palette has no amber; red is the one attention colour. */
+function isCapabilityPending(request: OAuthClientRequest): boolean {
+  return request.status === "pending" && request.scopes.some((s) => s.startsWith("user:"));
 }
 
-/** One row per registration request: who asked, for what, in which state. The
- *  registration fields the reviewer is about to create sit on the row, not
- *  behind the dialog, so an obviously wrong callback is visible at a glance. */
+/** One request per card, in the same language as the alumni queue: what the
+ *  reviewer is about to register sits on the card, not behind the dialog, so an
+ *  obviously wrong callback is visible while scanning. */
 export function OAuthClientRequestList({ requests, requesterNames, busy = false, onReview }: OAuthClientRequestListProps) {
   if (requests.length === 0) {
     return (
@@ -35,56 +43,84 @@ export function OAuthClientRequestList({ requests, requesterNames, busy = false,
       </div>
     );
   }
+
   return (
-    <ul className="border-t border-hairline" aria-label="应用申请">
+    <ul className="flex flex-col gap-3 border-t border-hairline pt-3">
       {requests.map((request) => (
-        <li key={request.id} className="border-b border-hairline py-3 text-sm">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={cn(
-                "rounded px-2 py-0.5 text-xs",
-                request.status === "pending" && "bg-warning/10 text-warning",
-                request.status === "approved" && "bg-success/10 text-success",
-                request.status === "rejected" && "bg-destructive/10 text-destructive",
-              )}
-            >
-              {STATUS_LABELS[request.status]}
-            </span>
-            <span className="font-medium">{request.client_name}</span>
-            <span className="text-xs text-tertiary">
-              #{request.id} · {request.client_type === "third_party" ? "机密客户端" : "公开客户端"}
-            </span>
-            {hasUserScope(request) && request.status === "pending" && (
-              <span className="rounded border border-warning/40 bg-warning/10 px-2 py-0.5 text-xs text-warning">
+        <li
+          key={request.id}
+          className={cn(
+            "flex flex-col gap-3 border bg-card p-4",
+            isCapabilityPending(request) ? "border-destructive/50" : "border-hairline",
+          )}
+        >
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="type-headline">{request.client_name}</span>
+            <RequestStatusBadge status={request.status} label={STATUS_LABELS[request.status]} />
+            {isCapabilityPending(request) && (
+              <span className="rounded-sm border border-destructive/50 px-1.5 py-0.5 text-xs text-destructive">
                 含 user:* 权限
               </span>
             )}
+            <span className="ml-auto type-tech text-xs text-tertiary">
+              #{request.id} · {formatAdminDate(request.created_at)}
+            </span>
           </div>
-          <div className="mt-1 text-xs text-tertiary">
-            申请人：{requesterNames[request.requester_user_id] ?? `用户 #${request.requester_user_id}`}
-            {request.description ? ` · 用途：${request.description}` : ""}
-          </div>
-          <div className="mt-1 break-all text-xs text-tertiary">
-            回调：{request.redirect_uris.join("、")} · Scope：{request.scopes.join(" ")}
-          </div>
+
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+            <div className="flex gap-2">
+              <dt className="shrink-0 text-tertiary">申请人</dt>
+              <dd className="min-w-0">
+                {requesterNames[request.requester_user_id] ?? `用户 #${request.requester_user_id}`}
+              </dd>
+            </div>
+            <div className="flex gap-2">
+              <dt className="shrink-0 text-tertiary">类型</dt>
+              <dd>{CLIENT_TYPE_LABELS[request.client_type]}</dd>
+            </div>
+            <div className="flex gap-2 sm:col-span-2">
+              <dt className="shrink-0 text-tertiary">回调地址</dt>
+              <dd className="min-w-0 break-all">{request.redirect_uris.join("、")}</dd>
+            </div>
+            <div className="flex gap-2 sm:col-span-2">
+              <dt className="shrink-0 text-tertiary">授权类型</dt>
+              <dd>{request.grant_types.map((g) => GRANT_TYPE_LABELS[g]).join("、")}</dd>
+            </div>
+            <div className="flex gap-2 sm:col-span-2">
+              <dt className="shrink-0 text-tertiary">权限范围</dt>
+              <dd className="min-w-0 break-all">{request.scopes.map(formatScope).join("、")}</dd>
+            </div>
+            {request.description && (
+              <div className="flex gap-2 sm:col-span-2">
+                <dt className="shrink-0 text-tertiary">用途</dt>
+                <dd className="min-w-0">{request.description}</dd>
+              </div>
+            )}
+          </dl>
+
           {request.status === "rejected" && request.reject_reason && (
-            <div className="mt-1 text-xs text-destructive">驳回原因：{request.reject_reason}</div>
+            <p className="text-sm text-muted-foreground">
+              <span className="text-tertiary">驳回原因：</span>
+              {request.reject_reason}
+            </p>
           )}
           {request.status === "approved" && (
-            <div className="mt-1 text-xs text-tertiary">
+            <p className="text-sm text-muted-foreground">
+              <span className="text-tertiary">已注册：</span>
               {request.client_id ? (
                 <>
-                  已注册：<code className="font-mono">{request.client_id}</code>
+                  <code className="font-mono">{request.client_id}</code>
                   {request.secret_pending && " · 待生成密钥"}
                 </>
               ) : (
                 "客户端已删除"
               )}
-            </div>
+            </p>
           )}
+
           {request.status === "pending" && (
-            <div className="mt-2 flex justify-end">
-              <Button variant="outline" size="sm" onClick={() => onReview(request)} disabled={busy}>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => onReview(request)}>
                 审核
               </Button>
             </div>

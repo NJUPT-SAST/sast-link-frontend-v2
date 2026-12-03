@@ -14,15 +14,17 @@ interface OAuthClientListProps {
    *  registration; the owner panel lists only the caller's and omits the line. */
   ownerNames?: Record<number, string>;
   emptyText?: string;
-  /** The owner surface may not toggle a capability-scoped client (the backend
+  /** The owner surface may not toggle an admin-scoped client (the backend
    *  refuses with 403), so the row says so instead of offering the button. */
-  lockCapabilityToggle?: boolean;
+  lockAdminScopeToggle?: boolean;
 }
 
-/** A client holding a capability scope: its callbacks are not its owner's to
- *  rewrite and its active state is an operator's decision. */
-export function hasCapabilityScope(client: AdminOAuthClient): boolean {
-  return client.scopes.some((s) => s.startsWith("admin:") || s.startsWith("user:"));
+/** A client holding an admin scope: its callbacks are not its owner's to rewrite
+ *  and its active state is an operator's decision. user:* does not count — those
+ *  scopes reach only the consenting user's own record, and the owner already
+ *  holds the secret — so a user-scoped client is the owner's to maintain. */
+export function hasAdminScope(client: AdminOAuthClient): boolean {
+  return client.scopes.some((s) => s.startsWith("admin:"));
 }
 
 // The client registry reads as a table on desktop: name and callback carry the
@@ -69,7 +71,7 @@ export function OAuthClientList({
   onDelete,
   ownerNames,
   emptyText = "还没有 OAuth 客户端",
-  lockCapabilityToggle = false,
+  lockAdminScopeToggle = false,
 }: OAuthClientListProps) {
   if (clients.length === 0) {
     return (
@@ -94,7 +96,7 @@ export function OAuthClientList({
       </div>
       {clients.map((client) => {
         const isInternal = client.client_id === "sast-link-web";
-        const toggleLocked = isInternal || (lockCapabilityToggle && hasCapabilityScope(client));
+        const toggleLocked = isInternal || (lockAdminScopeToggle && hasAdminScope(client));
         return (
           <div
             key={client.id}
@@ -198,7 +200,7 @@ export function OAuthClientList({
                   isInternal
                     ? "内置客户端不可停用"
                     : toggleLocked
-                      ? "含 user:* 权限的客户端只能由管理员启停"
+                      ? "含 admin:* 权限的客户端只能由管理员启停"
                       : undefined
                 }
               >

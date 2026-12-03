@@ -23,10 +23,21 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { label: "审计日志", href: "/admin/audit-logs", roles: ["admin"] },
 ];
 
+/** A client's type names its credential model, not who owns it: `first_party`
+ *  is a public client (no secret, the token endpoint authenticates it by PKCE
+ *  alone, which is also why it may never hold `admin:*`), `third_party` a
+ *  confidential one. A SAST team's server-side app is `third_party`; an
+ *  outsider's SPA is `first_party`. */
 export const CLIENT_TYPE_LABELS: Record<ClientType, string> = {
-  first_party: "first_party",
-  third_party: "third_party",
+  first_party: "公开客户端",
+  third_party: "机密客户端",
 };
+
+/** The integrator guide lives with the backend contract (endpoints, token
+ *  shapes, scope semantics); the applicant's panel links to it rather than
+ *  restating it. */
+export const INTEGRATOR_GUIDE_URL =
+  "https://github.com/NJUPT-SAST/sast-link-backend-v2/blob/main/docs/%E6%8E%A5%E5%85%A5%E6%8C%87%E5%8D%97.md";
 
 export const GRANT_TYPE_LABELS: Record<GrantType, string> = {
   authorization_code: "授权码模式",
