@@ -12,7 +12,7 @@ const base: OAuthClientRequest = {
 
 it("flags a pending user-scope request and offers review only while pending", () => {
   const onReview = jest.fn();
-  render(
+  const { container } = render(
     <OAuthClientRequestList
       requesterNames={{ 7: "刘华强" }}
       onReview={onReview}
@@ -24,14 +24,37 @@ it("flags a pending user-scope request and offers review only while pending", ()
       ]}
     />,
   );
-  expect(screen.getAllByText(/申请人：刘华强/)).toHaveLength(4);
+  expect(screen.getAllByText("刘华强")).toHaveLength(4);
   expect(screen.getByText("含 user:* 权限")).toBeInTheDocument();
   expect(screen.getByText("c1")).toBeInTheDocument();
   expect(screen.getByText(/待生成密钥/)).toBeInTheDocument();
   expect(screen.getByText("客户端已删除")).toBeInTheDocument();
-  expect(screen.getByText("驳回原因：改用 https")).toBeInTheDocument();
+  expect(screen.getByText("改用 https")).toBeInTheDocument();
+  // The pending user-scope card carries the destructive border and pill the way
+  // a recover ticket does; the reviewed cards do not.
+  const cards = Array.from(container.querySelectorAll("li"));
+  const flagged = cards.filter((card) => card.className.includes("border-destructive/50"));
+  expect(flagged).toHaveLength(1);
+  expect(flagged[0]).toHaveTextContent("含 user:* 权限");
   const review = screen.getAllByRole("button", { name: "审核" });
   expect(review).toHaveLength(1);
   fireEvent.click(review[0]);
   expect(onReview).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
+});
+
+it("lays the registration fields out for a scan, with the shared status wording", () => {
+  render(
+    <OAuthClientRequestList
+      requesterNames={{ 7: "刘华强" }}
+      onReview={jest.fn()}
+      requests={[{ ...base, grant_types: ["authorization_code", "refresh_token"], scopes: ["openid", "user:read"] }]}
+    />,
+  );
+  for (const term of ["申请人", "类型", "回调地址", "授权类型", "权限范围", "用途"]) {
+    expect(screen.getByText(term)).toBeInTheDocument();
+  }
+  expect(screen.getByText("机密客户端")).toBeInTheDocument();
+  expect(screen.getByText("https://events.test/cb")).toBeInTheDocument();
+  expect(screen.getByText(/刷新令牌/)).toBeInTheDocument();
+  expect(screen.getByText("待审批")).toBeInTheDocument();
 });
