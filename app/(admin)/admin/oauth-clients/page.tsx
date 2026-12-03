@@ -16,7 +16,6 @@ import {
 import { useAdminMutations } from "@/hooks/use-admin-mutations";
 import { useUserProfileStore } from "@/store/use-user-profile-store";
 import { OwnedClientsPanel } from "@/components/user/owned-clients-panel";
-import { ClientRequestSection } from "@/components/user/client-request-section";
 import { OAuthClientList } from "@/components/admin/oauth-client-list";
 import { OAuthClientForm } from "@/components/admin/oauth-client-form";
 import { OAuthClientSecretDialog } from "@/components/admin/oauth-client-secret-dialog";
@@ -43,18 +42,9 @@ export default function AdminOAuthClientsPage() {
 }
 
 function OwnerHalf() {
-  return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="type-title2">OAuth 客户端</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          管理你名下的 OAuth 客户端。
-        </p>
-      </div>
-      <OwnedClientsPanel />
-      <ClientRequestSection />
-    </div>
-  );
+  // The header, the list and the request button live in the panel: the button
+  // opens a form whose submit and busy state belong to the panel's hooks.
+  return <OwnedClientsPanel />;
 }
 
 function ConsoleHalf() {

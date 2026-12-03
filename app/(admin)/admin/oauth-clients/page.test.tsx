@@ -7,7 +7,6 @@ jest.mock("@/store/use-user-profile-store", () => ({
   useUserProfileStore: (selector: (state: { profile: { role: string } }) => unknown) => selector({ profile: { role: mockRole } }),
 }));
 jest.mock("@/components/user/owned-clients-panel", () => ({ OwnedClientsPanel: () => <div>owned-clients-panel</div> }));
-jest.mock("@/components/user/client-request-section", () => ({ ClientRequestSection: () => <div>client-request-section</div> }));
 jest.mock("@/hooks/use-admin-oauth-clients", () => ({ useAdminOAuthClients: () => ({ data: [], isLoading: false }), useAdminOwnerNames: () => ({}), ADMIN_OAUTH_CLIENTS_KEY: "clients" }));
 jest.mock("@/hooks/use-admin-mutations", () => ({ useAdminMutations: () => ({ createOAuthClient: mockCreate, isLoading: false }) }));
 jest.mock("@/components/admin/oauth-client-form", () => ({ OAuthClientForm: ({ onSubmit }: { onSubmit: (data: unknown) => Promise<void> }) => <button onClick={() => void onSubmit({ client_name: "Test client", client_type: "third_party" }).catch(() => undefined)}>submit fixture</button> }));
@@ -55,12 +54,10 @@ it("shows a public client's client_id without a secret row", async () => {
 });
 
 // The registry page doubles as the owner surface: a lecturer sees the owner
-// half and none of the console controls.
-it("renders the owner half without console controls for a lecturer", () => {
+// panel alone and none of the console controls.
+it("renders the owner panel without console controls for a lecturer", () => {
   mockRole = "lecturer";
   render(<Page />);
-  expect(screen.getByRole("heading", { level: 1, name: "OAuth 客户端" })).toBeInTheDocument();
   expect(screen.getByText("owned-clients-panel")).toBeInTheDocument();
-  expect(screen.getByText("client-request-section")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "注册客户端" })).not.toBeInTheDocument();
 });
