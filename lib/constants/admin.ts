@@ -13,7 +13,9 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { label: "概览", href: "/admin", roles: ["admin", "manager"] },
   { label: "用户管理", href: "/admin/users", roles: ["admin", "manager", "lecturer"] },
   // The backend gates the whole surface (listing included) on the admin role.
-  { label: "建号申请", href: "/admin/alumni-requests", roles: ["admin"] },
+  // The group index, not a kind: canAccessAdminPath matches a path against the
+  // entry's href by prefix, so every kind under /admin/requests/ resolves to it.
+  { label: "工单中心", href: "/admin/requests", roles: ["admin"] },
   { label: "OAuth 客户端", href: "/admin/oauth-clients", roles: ["admin"] },
   { label: "审计日志", href: "/admin/audit-logs", roles: ["admin"] },
 ];

@@ -34,7 +34,7 @@ const BACKEND_AUDIT_ACTIONS = [
   "admin_user_update",
   "admin_user_delete",
   "admin_user_restore",
-  // 校友建号工单（.pi/PLAN-alumni-backend.md §4）。alumni_request_submit 写入时
+  // 校友建号工单。alumni_request_submit 写入时
   // user_id 为 NULL（提交人未登录），approve 伴随一条 admin_user_create。
   "alumni_request_submit",
   "alumni_request_approve",
@@ -65,7 +65,7 @@ describe("admin nav role matrix", () => {
   });
 
   it("keeps the technical surfaces admin-only", () => {
-    expect(rolesFor("/admin/alumni-requests")).toEqual(["admin"]);
+    expect(rolesFor("/admin/requests")).toEqual(["admin"]);
     expect(rolesFor("/admin/oauth-clients")).toEqual(["admin"]);
     expect(rolesFor("/admin/audit-logs")).toEqual(["admin"]);
   });

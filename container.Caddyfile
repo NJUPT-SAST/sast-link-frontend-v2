@@ -41,6 +41,11 @@
 		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://lf1-cdn-tos.bytegoofy.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.cos.ap-shanghai.myqcloud.com; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 	}
 
+	# The alumni queue moved under the queue centre. A server-side redirect
+	# spares a hard load the hydrate-then-navigate detour the static export's
+	# own redirect page performs; the page stays for hosts without this config.
+	redir /admin/alumni-requests /admin/requests/alumni permanent
+
 	handle {
 		root * /var/www
 		file_server {

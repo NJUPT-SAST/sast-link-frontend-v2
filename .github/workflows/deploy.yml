@@ -156,13 +156,14 @@ jobs:
             sh -c 'wget -qO- http://127.0.0.1:80/ 2>/dev/null | wc -c')
           echo "  /                      $index_size bytes (index)"
 
-          # Derived from app/**/page.tsx (19 pages + index) — update when routes
-          # are added or removed.
+          # The routes that must serve their own page, drawn from app/**/page.tsx
+          # (23 routes + index) — update when routes are added or removed.
           for route in /login /register /register/alumni /reset /home \
                        /profile /profile/edit \
                        /settings /settings/password /settings/apps \
                        /admin /admin/users /admin/users/detail /admin/users/edit \
-                       /admin/audit-logs /admin/oauth-clients /admin/alumni-requests \
+                       /admin/audit-logs /admin/oauth-clients \
+                       /admin/requests /admin/requests/alumni \
                        /oauth/callback /oauth/consent \
                        /oauth/bind/lark /oauth/bind/github /oauth/error; do
             size=$(docker exec verify \
