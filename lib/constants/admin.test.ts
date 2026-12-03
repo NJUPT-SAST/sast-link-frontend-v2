@@ -39,6 +39,12 @@ const BACKEND_AUDIT_ACTIONS = [
   "alumni_request_submit",
   "alumni_request_approve",
   "alumni_request_reject",
+  // OAuth 客户端申请工单。申请人的两个动作无 admin_ 前缀（与其他 /user 动作一致），
+  // approve 伴随一条 admin_oauth_client_create。
+  "oauth_client_request_submit",
+  "oauth_client_request_claim",
+  "admin_oauth_client_request_approve",
+  "admin_oauth_client_request_reject",
 ];
 
 const BACKEND_AUDIT_RESOURCES = [
@@ -49,6 +55,7 @@ const BACKEND_AUDIT_RESOURCES = [
   "verification_code",
   "oauth",
   "alumni_request",
+  "oauth_client_request",
 ];
 
 // 前端字典的键必须与后端审计写入值严格一一对应（缺失或多余都会失败）。

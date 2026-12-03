@@ -157,13 +157,13 @@ jobs:
           echo "  /                      $index_size bytes (index)"
 
           # The routes that must serve their own page, drawn from app/**/page.tsx
-          # (23 routes + index) — update when routes are added or removed.
+          # (24 routes + index) — update when routes are added or removed.
           for route in /login /register /register/alumni /reset /home \
                        /profile /profile/edit \
                        /settings /settings/password /settings/apps \
                        /admin /admin/users /admin/users/detail /admin/users/edit \
                        /admin/audit-logs /admin/oauth-clients \
-                       /admin/requests /admin/requests/alumni \
+                       /admin/requests /admin/requests/alumni /admin/requests/oauth-clients \
                        /oauth/callback /oauth/consent \
                        /oauth/bind/lark /oauth/bind/github /oauth/error; do
             size=$(docker exec verify \

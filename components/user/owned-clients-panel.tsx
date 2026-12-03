@@ -114,8 +114,12 @@ export function OwnedClientsPanel() {
                   setEditing(null);
                   return;
                 }
-                await updateClient(editing.id, data as OwnedOAuthClientUpdateRequest);
-                setEditing(null);
+                try {
+                  await updateClient(editing.id, data as OwnedOAuthClientUpdateRequest);
+                  setEditing(null);
+                } catch (caught) {
+                  message.error(toApiError(caught).message);
+                }
               }}
             />
           )}

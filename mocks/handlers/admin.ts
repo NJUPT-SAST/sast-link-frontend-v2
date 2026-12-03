@@ -17,6 +17,7 @@ import type {
 import { adminMockAuditLogs, adminMockOAuthClients } from "../data/admin";
 import { findUserByAccessToken, identity, mockUsers } from "../data/users";
 import { failEnvelope, okEnvelope } from "./respond";
+import { generateClientId, generateClientSecret } from "./random";
 
 function ok<T>(data: T, status = 200) {
   return okEnvelope(data, status);
@@ -124,26 +125,6 @@ function normalizeString(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : undefined;
-}
-
-const CLIENT_ID_ALPHABET = "0123456789abcdef";
-const CLIENT_SECRET_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-
-// Mock credentials are display data, but Math.random is a CodeQL finding. Draw
-// from crypto.getRandomValues so the generated shapes match what the real token
-// endpoint produces without relying on an insecure source.
-function randomMockValue(length: number, alphabet: string): string {
-  const bytes = new Uint8Array(length);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
-}
-
-function generateClientId(): string {
-  return randomMockValue(32, CLIENT_ID_ALPHABET);
-}
-
-function generateClientSecret(): string {
-  return randomMockValue(32, CLIENT_SECRET_ALPHABET);
 }
 
 /**

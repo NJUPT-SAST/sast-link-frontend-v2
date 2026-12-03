@@ -15,7 +15,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   // The backend gates the whole surface (listing included) on the admin role.
   // The group index, not a kind: canAccessAdminPath matches a path against the
   // entry's href by prefix, so every kind under /admin/requests/ resolves to it.
-  { label: "工单中心", href: "/admin/requests", roles: ["admin"] },
+  { label: "工单", href: "/admin/requests", roles: ["admin"] },
   // Admin sees the whole registry and manages owners; lecturer and manager see
   // the registrations they own through the owner surface. One page, two halves,
   // decided by role inside the page.
@@ -110,6 +110,11 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   alumni_request_submit: "提交建号申请",
   alumni_request_approve: "通过建号申请",
   alumni_request_reject: "驳回建号申请",
+  // OAuth 客户端申请工单
+  oauth_client_request_submit: "提交应用申请",
+  oauth_client_request_claim: "生成应用密钥",
+  admin_oauth_client_request_approve: "通过应用申请",
+  admin_oauth_client_request_reject: "驳回应用申请",
 };
 
 /**
@@ -123,6 +128,7 @@ export const AUDIT_RESOURCE_LABELS: Record<string, string> = {
   verification_code: "验证码",
   oauth: "OAuth",
   alumni_request: "建号申请",
+  oauth_client_request: "应用申请",
 };
 
 /** 建号申请状态 → 中文标签。键与后端 alumni_request_status_enum 一致。 */

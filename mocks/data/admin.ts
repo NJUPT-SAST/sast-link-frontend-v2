@@ -68,7 +68,7 @@ export const adminMockOAuthClients: AdminOAuthClient[] = [
     grant_types: ["authorization_code", "refresh_token"],
     scopes: ["openid", "profile"],
     is_active: true,
-    owner_user_id: null,
+    owner_user_id: 3,
     created_at: createdAt,
     updated_at: createdAt,
   },

@@ -46,6 +46,11 @@ export const CODE_ALUMNI_REQUEST_PENDING = 40906;
  *  ruled on the same ticket first. */
 export const CODE_REQUEST_REVIEWED = 42204;
 
+/** A well-formed request whose state transition is refused (42200): for a
+ *  registration request, an applicant who may no longer hold a client or a cap
+ *  reached; the message says which. */
+export const CODE_VALIDATION_FAILED = 42200;
+
 /** Rate limiting — the request limiter and account lockout share this one code
  *  because the client's duty is identical: back off. The response carries HTTP
  *  429 plus a `Retry-After` header. */

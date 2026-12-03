@@ -9,6 +9,7 @@ import type {
   AdminCreateOAuthClientRequest,
   AdminOAuthClient,
   AdminUpdateOAuthClientRequest,
+  OAuthClientRequestSubmit,
   OwnedOAuthClientUpdateRequest,
   Scope,
 } from "@/lib/api/types";
@@ -34,9 +35,12 @@ import {
 import {
   Form,
   FormField,
+  FormControl,
   FormItem,
+  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { cn } from "@/lib/utils";
 import { AuthFormField } from "@/components/auth/auth-form-field";
 import { CopyButton } from "@/components/ui/copy-button";
 
@@ -86,10 +90,17 @@ const selectClass =
 interface OAuthClientFormProps {
   /** owner-edit is the owner panel's mode: the scopes are fixed, the owner is
    *  not a field, and on a capability-scoped client only the name is editable. */
-  mode: "create" | "edit" | "owner-edit";
+  mode: "create" | "edit" | "owner-edit" | "request";
   client?: AdminOAuthClient;
+  /** request is the registration-request form: the same fields as a create
+   *  plus a description for the reviewer, no owner, and the admin scopes are not
+   *  on offer — the backend refuses them on this path. */
   onSubmit: (
-    data: AdminCreateOAuthClientRequest | AdminUpdateOAuthClientRequest | OwnedOAuthClientUpdateRequest,
+    data:
+      | AdminCreateOAuthClientRequest
+      | AdminUpdateOAuthClientRequest
+      | OwnedOAuthClientUpdateRequest
+      | OAuthClientRequestSubmit,
   ) => Promise<void>;
   loading?: boolean;
   /** Renders the secret-rotation strip inside the form for a confidential
@@ -109,6 +120,19 @@ function toCreateRequest(values: AdminOAuthClientFormValues): AdminCreateOAuthCl
   };
   if (values.owner_user_id != null) request.owner_user_id = values.owner_user_id;
   return request;
+}
+
+// toSubmitRequest is the registration-request payload: the create fields plus the
+// description, and never an owner — the applicant is the owner by construction.
+function toSubmitRequest(values: AdminOAuthClientFormValues): OAuthClientRequestSubmit {
+  return {
+    client_name: values.client_name,
+    client_type: values.client_type,
+    redirect_uris: values.redirect_uris,
+    grant_types: values.grant_types,
+    scopes: values.scopes,
+    description: values.description?.trim() ?? "",
+  };
 }
 
 function toUpdateRequest(
@@ -147,7 +171,8 @@ function toUpdateRequest(
 }
 
 export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRotateSecret, ownerNames }: OAuthClientFormProps) {
-  const isCreate = mode === "create";
+  const isRequest = mode === "request";
+  const isCreate = mode === "create" || isRequest;
   const isOwner = mode === "owner-edit";
   // On the owner surface a capability-scoped client is rename-only: disabling it
   // is an operator's kill switch, and its callbacks carry capability codes.
@@ -163,6 +188,7 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
       scopes: client?.scopes ?? ["openid"],
       is_active: client?.is_active ?? true,
       owner_user_id: client?.owner_user_id ?? null,
+      description: "",
     },
   });
 
@@ -180,7 +206,10 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
     // openid is mandatory and cannot be unchecked; make sure the draft always holds it.
     // A first_party client can never hold admin:* (they cannot be ticked in the
     // dialog either), so keep such stale scopes out of the draft.
-    const base = clientType === "first_party"
+    // The request form never offers the admin scopes, so a stale admin scope is
+  // kept out of the draft too.
+  const base =
+    clientType === "first_party" || isRequest
       ? selectedScopes.filter((s) => !s.startsWith("admin:"))
       : selectedScopes;
     const seeded: Scope[] = base.includes("openid") ? [...base] : ["openid", ...base];
@@ -195,7 +224,10 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
   };
 
   const confirmScopes = () => {
-    form.setValue("scopes", scopeDraft, { shouldValidate: true });
+    // The request form has no admin scopes on offer; the draft is filtered anyway
+    // so a stale tick cannot ride along.
+    const next = isRequest ? scopeDraft.filter((s) => !s.startsWith("admin:")) : scopeDraft;
+    form.setValue("scopes", next, { shouldValidate: true });
     setScopeDialogOpen(false);
   };
 
@@ -248,7 +280,9 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
   }, [client, form]);
 
   const handleValid = async (values: AdminOAuthClientFormValues) => {
-    if (isCreate) {
+    if (isRequest) {
+      await onSubmit(toSubmitRequest(values));
+    } else if (isCreate) {
       await onSubmit(toCreateRequest(values));
     } else if (client) {
       await onSubmit(toUpdateRequest(client, values, isOwner));
@@ -260,6 +294,34 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
   return (
     <Form {...form}>
       <form onSubmit={submit} className="flex max-w-[640px] flex-col gap-4">
+        {isRequest && (
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field, fieldState }) => (
+              <FormItem>
+                <FormLabel>用途说明</FormLabel>
+                <FormControl>
+                  <textarea
+                    id="description"
+                    rows={3}
+                    maxLength={500}
+                    placeholder="用途说明，审批时可见"
+                    className={cn(
+                      "w-full rounded-lg border border-input bg-card px-3 py-2 text-base placeholder:text-tertiary",
+                      "focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25",
+                    )}
+                    {...field}
+                  />
+                </FormControl>
+                <div className="min-h-4 text-xs">
+                  <FormError message={fieldState.error?.message} />
+                </div>
+              </FormItem>
+            )}
+          />
+        )}
+
         <FormField
           control={form.control}
           name="client_name"
@@ -464,14 +526,16 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
             <DialogHeader>
               <DialogTitle>选择权限范围</DialogTitle>
               <DialogDescription>
-                勾选该客户端可请求的 scope。管理 scope（admin:*）仅 third_party 可持有，且使用它的用户须为 Link 管理员才生效；自助 scope（user:*）任何客户端都可用，仅操作用户自己的记录。
+                {isRequest
+                  ? "勾选该客户端可请求的 scope。admin:* 不可申请。"
+                  : "勾选该客户端可请求的 scope。管理 scope（admin:*）仅 third_party 可持有，且使用它的用户须为 Link 管理员才生效；自助 scope（user:*）任何客户端都可用，仅操作用户自己的记录。"}
               </DialogDescription>
             </DialogHeader>
             <div className="flex max-h-72 flex-col gap-1 overflow-y-auto pr-1">
               {SCOPE_OPTIONS.filter((opt) => opt.type === "both" || opt.type === clientType)
                 .filter((opt) => !opt.value.startsWith("admin:"))
                 .map(renderScopeRow)}
-              {clientType === "third_party" && (
+              {clientType === "third_party" && !isRequest && (
                 <div className="mt-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
                   <p className="mb-2 text-xs font-medium text-destructive">
                     管理权限 — 仅 third_party 可持有；使用它的用户须为 Link 管理员才生效，授予需谨慎
@@ -489,7 +553,7 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
           </DialogContent>
         </Dialog>
 
-        {!isOwner && (
+        {!isOwner && !isRequest && (
           <OwnerPicker
             id="owner_user_id"
             isCreate={isCreate}
@@ -550,7 +614,7 @@ export function OAuthClientForm({ mode, client, onSubmit, loading = false, onRot
 
         <div className="flex gap-3">
           <Button type="submit" disabled={loading}>
-            {loading ? <DotLoading /> : isCreate ? "注册" : "保存修改"}
+            {loading ? <DotLoading /> : isRequest ? "提交申请" : isCreate ? "注册" : "保存修改"}
           </Button>
         </div>
       </form>

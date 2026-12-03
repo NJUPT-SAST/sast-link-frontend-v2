@@ -191,6 +191,9 @@ export const adminOAuthClientSchema = z
     // display for a legacy row, not a value it may submit: the backend reads
     // null as omitted, so the request builder never forwards it.
     owner_user_id: z.number().int().positive().nullable().optional(),
+    // Present only on the registration-request form: what the applicant says the
+    // integration is for, shown to the reviewer.
+    description: z.string().trim().max(500, "用途说明最多 500 字").optional(),
   })
   .superRefine((values, ctx) => {
     // Mirrors the backend grant door: admin:* is confined to confidential
