@@ -16,6 +16,13 @@ describe("canAccessAdminPath", () => {
     expect(canAccessAdminPath("/admin/unknown", "admin")).toBe(false);
     expect(canAccessAdminPath("/admin/users-other", "manager")).toBe(false);
   });
+  it("keeps a retired path reachable by the roles of where it now lives", () => {
+    // The alumni queue moved to /admin/requests/alumni and left a redirect page
+    // behind; the layout gate must let that page render for the same roles.
+    expect(canAccessAdminPath("/admin/alumni-requests", "admin")).toBe(true);
+    expect(canAccessAdminPath("/admin/alumni-requests", "manager")).toBe(false);
+    expect(canAccessAdminPath("/admin/alumni-requests", "lecturer")).toBe(false);
+  });
 });
 
 describe("canManageUsers", () => {

@@ -11,8 +11,19 @@ export function canAccessAdminPath(pathname: string, role?: string): boolean {
       (item.href !== "/admin" && pathname.startsWith(`${item.href}/`)) ||
       (pathname !== "/admin" && item.href.startsWith(`${pathname}/`)))
     .sort((a, b) => b.href.length - a.href.length))[0];
-  return route?.roles.some((allowed) => allowed === role) ?? false;
+  if (route?.roles.some((allowed) => allowed === role)) return true;
+  // A path that retired under another entry resolves as that entry.
+  const retired = RETIRED_ADMIN_PATHS[pathname];
+  return retired !== undefined && canAccessAdminPath(retired, role);
 }
+
+/** Paths that no longer name a nav entry but still carry a page — a redirect
+ *  page, kept for hosts without the server-side redirect — resolve to the entry
+ *  they now live under. The layout gate runs before any page renders, so a
+ *  retired path it cannot resolve would show "无权访问" instead of redirecting. */
+const RETIRED_ADMIN_PATHS: Record<string, string> = {
+  "/admin/alumni-requests": "/admin/requests/alumni",
+};
 
 /**
  * Whether the given role may manage (write) users. Lecturers have read-only
