@@ -122,6 +122,8 @@ The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Changed
 
+- Client types are named by what they are — 「公开客户端」(`first_party`: no secret, the token endpoint authenticates it by PKCE alone) and 「机密客户端」(`third_party`: holds a secret) — instead of 「内部应用」/「第三方应用」, which read as ownership: a SAST team's server-side app is a confidential client and an outsider's SPA a public one, and lecturers have registered both since #201. The registration form keeps the wire value in parentheses (`机密客户端（third_party）`), and the 已授权应用 page, which showed the raw enum, now shows the same labels as the console.
+
 - Admin console: the alumni account-request queue moves to the queue centre at `/admin/requests/alumni` (`/admin/alumni-requests` redirects there, the nav entry is now 工单). The queue frame — status / keyword filters, a slot for kind-specific filters, the list, pagination and the loading / error states — is extracted into a reusable `RequestQueue` so a further request kind mounts under `/admin/requests/<kind>` without copying the page. `CODE_ALUMNI_REQUEST_REVIEWED` is renamed `CODE_REQUEST_REVIEWED` (42204, value unchanged) since it covers every ticket kind.
 
 - Admin console identity writes follow backend PR #104's manager boundary: a manager's edit form disables 登录邮箱 and 新增个人邮箱 (a manager submitting either field gets 403/40300 on field presence — even an unchanged `login_email` counts, so the request withholds both entirely) and the create dialog disables the personal-email bind; provision-time `login_email` stays allowed (the manager already holds the initial password). The MSW admin PUT mirrors the refusals and the folded `lower(btrim())` student-id occupancy check (40902, excluding the target's own row)

@@ -23,9 +23,14 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { label: "审计日志", href: "/admin/audit-logs", roles: ["admin"] },
 ];
 
+/** A client's type names its credential model, not who owns it: `first_party`
+ *  is a public client (no secret, the token endpoint authenticates it by PKCE
+ *  alone, which is also why it may never hold `admin:*`), `third_party` a
+ *  confidential one. A SAST team's server-side app is `third_party`; an
+ *  outsider's SPA is `first_party`. */
 export const CLIENT_TYPE_LABELS: Record<ClientType, string> = {
-  first_party: "first_party",
-  third_party: "third_party",
+  first_party: "公开客户端",
+  third_party: "机密客户端",
 };
 
 export const GRANT_TYPE_LABELS: Record<GrantType, string> = {

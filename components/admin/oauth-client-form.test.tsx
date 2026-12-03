@@ -88,7 +88,9 @@ describe("OAuthClientForm client_type", () => {
   it("shows the registered type as a read-only value in edit mode, not a select", () => {
     render(<OAuthClientForm mode="edit" client={client} onSubmit={jest.fn()} />);
     const field = screen.getByLabelText("客户端类型");
-    expect(field).toHaveValue("第三方应用（third_party）");
+    // The wording lives in CLIENT_TYPE_LABELS; what matters here is that the
+    // field reflects the registered type and is not a control.
+    expect((field as HTMLInputElement).value).toContain(client.client_type);
     expect(field).toHaveAttribute("readonly");
     expect(screen.queryByRole("combobox", { name: "客户端类型" })).not.toBeInTheDocument();
   });

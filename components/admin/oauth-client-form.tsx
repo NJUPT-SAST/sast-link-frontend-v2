@@ -17,7 +17,7 @@ import {
   adminOAuthClientSchema,
   type AdminOAuthClientFormValues,
 } from "@/lib/validations/admin";
-import { formatScope } from "@/lib/constants/admin";
+import { CLIENT_TYPE_LABELS, formatScope } from "@/lib/constants/admin";
 import { OwnerPicker } from "@/components/admin/owner-picker";
 import { hasCapabilityScope } from "@/components/admin/oauth-client-list";
 import { Button } from "@/components/ui/button";
@@ -79,10 +79,12 @@ const SCOPE_OPTIONS = [
   type: "both" | "third_party";
 }>;
 
-const CLIENT_TYPE_OPTIONS = [
-  { value: "first_party", label: "内部应用（first_party）" },
-  { value: "third_party", label: "第三方应用（third_party）" },
-] as const;
+const CLIENT_TYPE_OPTIONS = (["first_party", "third_party"] as const).map((value) => ({
+  value,
+  // The wire value rides along so the console can match it against the docs
+  // and the token endpoint's messages.
+  label: `${CLIENT_TYPE_LABELS[value]}（${value}）`,
+}));
 
 const selectClass =
   "h-12 w-full rounded-lg border border-input bg-card px-3.5 text-base focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25";
