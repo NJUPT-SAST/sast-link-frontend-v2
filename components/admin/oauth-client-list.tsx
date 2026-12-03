@@ -10,6 +10,19 @@ interface OAuthClientListProps {
   onEdit: (client: AdminOAuthClient) => void;
   onToggleActive: (client: AdminOAuthClient) => void;
   onDelete: (client: AdminOAuthClient) => void;
+  /** Resolved owner names by user id. Provided on the console, which lists every
+   *  registration; the owner panel lists only the caller's and omits the line. */
+  ownerNames?: Record<number, string>;
+  emptyText?: string;
+  /** The owner surface may not toggle a capability-scoped client (the backend
+   *  refuses with 403), so the row says so instead of offering the button. */
+  lockCapabilityToggle?: boolean;
+}
+
+/** A client holding a capability scope: its callbacks are not its owner's to
+ *  rewrite and its active state is an operator's decision. */
+export function hasCapabilityScope(client: AdminOAuthClient): boolean {
+  return client.scopes.some((s) => s.startsWith("admin:") || s.startsWith("user:"));
 }
 
 // The client registry reads as a table on desktop: name and callback carry the
@@ -54,11 +67,14 @@ export function OAuthClientList({
   onEdit,
   onToggleActive,
   onDelete,
+  ownerNames,
+  emptyText = "还没有 OAuth 客户端",
+  lockCapabilityToggle = false,
 }: OAuthClientListProps) {
   if (clients.length === 0) {
     return (
       <div className="flex h-40 items-center justify-center border-t border-hairline text-sm text-tertiary">
-        还没有 OAuth 客户端
+        {emptyText}
       </div>
     );
   }
@@ -78,6 +94,7 @@ export function OAuthClientList({
       </div>
       {clients.map((client) => {
         const isInternal = client.client_id === "sast-link-web";
+        const toggleLocked = isInternal || (lockCapabilityToggle && hasCapabilityScope(client));
         return (
           <div
             key={client.id}
@@ -109,6 +126,14 @@ export function OAuthClientList({
                   className="shrink-0"
                 />
               </div>
+              {ownerNames && (
+                <div className="mt-1 text-xs text-tertiary">
+                  所有者：
+                  {client.owner_user_id === null
+                    ? "未认领"
+                    : ownerNames[client.owner_user_id] ?? `用户 #${client.owner_user_id}`}
+                </div>
+              )}
             </div>
             <div
               className={`${CELL_ORDER(3)} admin-cell-label-lg text-tertiary`}
@@ -165,11 +190,17 @@ export function OAuthClientList({
                 variant="outline"
                 size="sm"
                 onClick={() => onToggleActive(client)}
-                disabled={loading || isInternal}
+                disabled={loading || toggleLocked}
                 className={cn(
-                  !isInternal && !client.is_active && "text-success hover:text-success",
+                  !toggleLocked && !client.is_active && "text-success hover:text-success",
                 )}
-                title={isInternal ? "内置客户端不可停用" : undefined}
+                title={
+                  isInternal
+                    ? "内置客户端不可停用"
+                    : toggleLocked
+                      ? "含 user:* 权限的客户端只能由管理员启停"
+                      : undefined
+                }
               >
                 {client.is_active ? "停用" : "启用"}
               </Button>

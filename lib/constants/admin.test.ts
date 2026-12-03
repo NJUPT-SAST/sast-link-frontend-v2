@@ -64,10 +64,11 @@ describe("admin nav role matrix", () => {
     expect(rolesFor("/admin/users")).toEqual(["admin", "manager", "lecturer"]);
   });
 
-  it("keeps the technical surfaces admin-only", () => {
+  it("keeps the technical surfaces admin-only, except the registry's owner half", () => {
     expect(rolesFor("/admin/requests")).toEqual(["admin"]);
-    expect(rolesFor("/admin/oauth-clients")).toEqual(["admin"]);
     expect(rolesFor("/admin/audit-logs")).toEqual(["admin"]);
+    // The registry page is also the owner surface for every role that may hold a client.
+    expect(rolesFor("/admin/oauth-clients")).toEqual(["admin", "manager", "lecturer"]);
   });
 });
 

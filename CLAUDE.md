@@ -37,11 +37,11 @@ This repository is the current SAST Link Frontend V2 implementation, not a gener
 ### Admin flows
 
 - `/admin/users` user search, filtering, editing, deletion, and restoration
-- `/admin/oauth-clients` OAuth client registration and status management
+- `/admin/oauth-clients` (admin, manager, lecturer) one page, two halves: the admin console's registry — registration and status management, owner assignment (every client carries an owner; NULL reads as unclaimed) and secret rotation — and, for a lecturer or manager, the owner surface over the registrations `owner_user_id` names (rename, callbacks, grant types, active state, secret rotation, deletion; scopes and ownership stay with the console, and a capability-scoped client is locked down to its name)
 - `/admin/audit-logs` audit log filtering and pagination
 - `/admin/requests/alumni` alumni account-request review and approval, the first kind under the 工单中心 queue centre (`/admin/requests`; further request kinds mount as sibling segments)
 
-`admin` can access all four routes. `manager` (department head, backend PR #98) additionally gets user management (read + write, bounded: cannot write `admin` accounts or grant the `admin` role) and a users-only overview (`GET /admin/stats` returns no `clients`/`audit` keys). `lecturer` has read-only access to user management.
+`admin` can access all four routes. `manager` (department head, backend PR #98) additionally gets user management (read + write, bounded: cannot write `admin` accounts or grant the `admin` role) and a users-only overview (`GET /admin/stats` returns no `clients`/`audit` keys). `lecturer` has read-only access to user management and the owner half of OAuth 客户端.
 
 ## Runtime Model
 

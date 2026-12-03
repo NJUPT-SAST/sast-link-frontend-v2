@@ -10,9 +10,12 @@ import type {
 } from "@/lib/api/types";
 import {
   useAdminOAuthClients,
+  useAdminOwnerNames,
   ADMIN_OAUTH_CLIENTS_KEY,
 } from "@/hooks/use-admin-oauth-clients";
 import { useAdminMutations } from "@/hooks/use-admin-mutations";
+import { useUserProfileStore } from "@/store/use-user-profile-store";
+import { OwnedClientsPanel } from "@/components/user/owned-clients-panel";
 import { OAuthClientList } from "@/components/admin/oauth-client-list";
 import { OAuthClientForm } from "@/components/admin/oauth-client-form";
 import { OAuthClientSecretDialog } from "@/components/admin/oauth-client-secret-dialog";
@@ -28,9 +31,35 @@ import { Button } from "@/components/ui/button";
 import { DotLoading } from "@/components/ui/dot-loading";
 
 export default function AdminOAuthClientsPage() {
+  const role = useUserProfileStore((state) => state.profile.role);
+  // One page, two halves. The console sees the registry and manages owners; a
+  // lecturer or manager sees the registrations they own, through the owner
+  // surface, and never reaches the admin-only endpoints below.
+  if (role !== "admin") {
+    return <OwnerHalf />;
+  }
+  return <ConsoleHalf />;
+}
+
+function OwnerHalf() {
+  return (
+    <div className="flex flex-col gap-8">
+      <div>
+        <h1 className="type-title2">OAuth 客户端</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          管理你名下的 OAuth 客户端。
+        </p>
+      </div>
+      <OwnedClientsPanel />
+    </div>
+  );
+}
+
+function ConsoleHalf() {
   const { mutate } = useSWRConfig();
   const { data: clients, isLoading, error } = useAdminOAuthClients();
   const { createOAuthClient, updateOAuthClient, deleteOAuthClient, rotateOAuthClientSecret, isLoading: mutationLoading } = useAdminMutations();
+  const ownerNames = useAdminOwnerNames(clients);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<AdminOAuthClient | undefined>(undefined);
@@ -199,6 +228,7 @@ export default function AdminOAuthClientsPage() {
           onEdit={handleEdit}
           onToggleActive={handleToggleActive}
           onDelete={handleDelete}
+          ownerNames={ownerNames}
         />
       )}
 
@@ -223,6 +253,7 @@ export default function AdminOAuthClientsPage() {
             onSubmit={handleSubmit}
             loading={formBusy}
             onRotateSecret={handleRotateSecret}
+            ownerNames={ownerNames}
           />
         </DialogContent>
       </Dialog>

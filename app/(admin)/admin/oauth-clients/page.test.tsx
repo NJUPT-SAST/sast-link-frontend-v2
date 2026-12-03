@@ -2,11 +2,19 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import Page from "./page";
 const mockCreate = jest.fn();
 jest.mock("swr", () => ({ useSWRConfig: () => ({ mutate: jest.fn() }) }));
-jest.mock("@/hooks/use-admin-oauth-clients", () => ({ useAdminOAuthClients: () => ({ data: [], isLoading: false }), ADMIN_OAUTH_CLIENTS_KEY: "clients" }));
+let mockRole = "admin";
+jest.mock("@/store/use-user-profile-store", () => ({
+  useUserProfileStore: (selector: (state: { profile: { role: string } }) => unknown) => selector({ profile: { role: mockRole } }),
+}));
+jest.mock("@/components/user/owned-clients-panel", () => ({ OwnedClientsPanel: () => <div>owned-clients-panel</div> }));
+jest.mock("@/hooks/use-admin-oauth-clients", () => ({ useAdminOAuthClients: () => ({ data: [], isLoading: false }), useAdminOwnerNames: () => ({}), ADMIN_OAUTH_CLIENTS_KEY: "clients" }));
 jest.mock("@/hooks/use-admin-mutations", () => ({ useAdminMutations: () => ({ createOAuthClient: mockCreate, isLoading: false }) }));
 jest.mock("@/components/admin/oauth-client-form", () => ({ OAuthClientForm: ({ onSubmit }: { onSubmit: (data: unknown) => Promise<void> }) => <button onClick={() => void onSubmit({ client_name: "Test client", client_type: "third_party" }).catch(() => undefined)}>submit fixture</button> }));
 const confidential = { client_id: "fixture-id", client_secret: "fixture-secret" };
-beforeEach(() => mockCreate.mockReset());
+beforeEach(() => {
+  mockCreate.mockReset();
+  mockRole = "admin";
+});
 it("keeps the form open on Escape while creation is pending and delivers the client_id with the one-time secret", async () => {
   let resolve!: (client: typeof confidential) => void;
   mockCreate.mockImplementation(() => new Promise<typeof confidential>(r => { resolve = r; }));
@@ -43,4 +51,14 @@ it("shows a public client's client_id without a secret row", async () => {
   fireEvent.click(screen.getByRole("button", { name: "submit fixture" }));
   expect(await screen.findByDisplayValue("public-id")).toBeInTheDocument();
   expect(screen.queryByLabelText("Client Secret")).not.toBeInTheDocument();
+});
+
+// The registry page doubles as the owner surface: a lecturer sees the owner
+// half and none of the console controls.
+it("renders the owner half without console controls for a lecturer", () => {
+  mockRole = "lecturer";
+  render(<Page />);
+  expect(screen.getByRole("heading", { level: 1, name: "OAuth 客户端" })).toBeInTheDocument();
+  expect(screen.getByText("owned-clients-panel")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "注册客户端" })).not.toBeInTheDocument();
 });

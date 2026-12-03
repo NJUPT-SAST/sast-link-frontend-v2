@@ -362,6 +362,10 @@ export interface AdminOAuthClient {
   scopes: Scope[];
   is_active: boolean;
   client_secret?: string | null;
+  /** The member responsible for the registration (a lecturer-or-above live
+   *  account); null for the built-in client and registrations that predate
+   *  ownership — the console reads that as "unclaimed". */
+  owner_user_id: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -372,6 +376,9 @@ export interface AdminCreateOAuthClientRequest {
   redirect_uris: string[];
   grant_types: GrantType[];
   scopes: Scope[];
+  /** Omitted means the acting administrator; null is not accepted — the backend
+   *  reads it as omitted. */
+  owner_user_id?: number;
 }
 
 export interface AdminUpdateOAuthClientRequest {
@@ -380,6 +387,21 @@ export interface AdminUpdateOAuthClientRequest {
   is_active?: boolean;
   grant_types?: GrantType[];
   scopes?: Scope[];
+  /** Reassigns the registration; the built-in client cannot take an owner. Not
+   *  nullable: an owner is replaced, never cleared — the backend reads null as
+   *  omitted, and unclaimed only arises from the built-in client, pre-ownership
+   *  rows and a purged owner. */
+  owner_user_id?: number;
+}
+
+/** The owner surface's partial update: a scope grant and an ownership change are
+ *  console decisions, so neither field exists here — the backend's strict decoder
+ *  refuses them, and so does the type. */
+export interface OwnedOAuthClientUpdateRequest {
+  client_name?: string;
+  redirect_uris?: string[];
+  is_active?: boolean;
+  grant_types?: GrantType[];
 }
 
 export interface AdminAuditLogListParams {

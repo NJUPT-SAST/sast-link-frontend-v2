@@ -48,3 +48,13 @@ export function canWriteTargetUser(
   if (!canManageUsers(viewerRole)) return false;
   return viewerRole === "admin" || targetRole !== "admin";
 }
+
+/**
+ * Whether the given role may own an OAuth client, and so may reach the owner
+ * view of /admin/oauth-clients and the registration-request form. Mirrors the
+ * backend's OwnerRoles (lecturer, manager, admin): a member who may not hold a
+ * client may not reach the surface that manages one.
+ */
+export function canOwnOAuthClients(role?: string): boolean {
+  return role === "lecturer" || role === "manager" || role === "admin";
+}

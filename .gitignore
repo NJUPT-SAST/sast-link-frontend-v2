@@ -62,3 +62,6 @@ openspec
 tmp/
 
 docs/superpowers/
+
+# Next.js dev server generates this on first run; it is tool output, not project content.
+AGENTS.md

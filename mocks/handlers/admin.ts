@@ -498,6 +498,7 @@ export const adminHandlers = [
       grant_types: body.grant_types,
       scopes: body.scopes,
       is_active: true,
+      owner_user_id: body.owner_user_id ?? null,
       created_at: now,
       updated_at: now,
     };
@@ -540,6 +541,12 @@ export const adminHandlers = [
     let isDeactivation = false;
     if (body.client_name !== undefined) {
       client.client_name = body.client_name;
+      hasUpdate = true;
+    }
+    // Mirrors the backend: null decodes as an absent field, so it never changes
+    // the owner.
+    if (body.owner_user_id != null) {
+      client.owner_user_id = body.owner_user_id;
       hasUpdate = true;
     }
     if (body.redirect_uris !== undefined) {

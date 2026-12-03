@@ -187,6 +187,10 @@ export const adminOAuthClientSchema = z
       .min(1, "至少选择一个权限范围")
       .refine((items) => items.includes("openid"), "必须包含 openid"),
     is_active: z.boolean(),
+    // The console's optional owner. null is the unclaimed state an edit may
+    // display for a legacy row, not a value it may submit: the backend reads
+    // null as omitted, so the request builder never forwards it.
+    owner_user_id: z.number().int().positive().nullable().optional(),
   })
   .superRefine((values, ctx) => {
     // Mirrors the backend grant door: admin:* is confined to confidential

@@ -90,7 +90,8 @@ export function updateAdminUsersRole(data: AdminBatchRoleUpdateRequest) {
 }
 
 /** Batch user query by ids — admin/lecturer readable. Backend caps at 100 ids
- *  and collapses duplicates. Contract-only; no UI consumes this yet. */
+ *  and collapses duplicates. Callers keep their id sets under the cap (the client
+ *  registry and the request queue resolve one page of owners at a time). */
 export function getAdminUsersBatch(ids: number[]) {
   return apiClient.get<ApiEnvelope<AdminBatchUsersData>>("/admin/users/batch", {
     params: { ids: ids.join(",") },
