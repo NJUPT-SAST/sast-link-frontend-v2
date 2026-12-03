@@ -10,6 +10,7 @@ import { adminMockOAuthClients } from "../data/admin";
 import { mockClientRequests, ownedMockClients, unclaimedClientIds } from "../data/client-requests";
 import { findUserByAccessToken } from "../data/users";
 import { okEnvelope } from "./respond";
+import { generateClientId, generateClientSecret } from "./random";
 
 function ok<T>(data: T, status = 200) { return okEnvelope(data, status); }
 function fail(status: number, code: number, message: string) {
@@ -29,8 +30,6 @@ const hasCapability = (c: AdminOAuthClient) => c.scopes.some((s) => s.startsWith
 const everyClient = () => [...adminMockOAuthClients, ...ownedMockClients];
 const now = () => new Date().toISOString();
 let nextClientPk = 100;
-const newClientId = () => Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
-const newSecret = () => Array.from({ length: 32 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
 
 /** Dev switch for the empty owner state: `localStorage.setItem("mock:owner-empty", "1")`
  *  in the page console, then reload; remove the key to get the seeded clients
@@ -79,7 +78,7 @@ export const ownedClientHandlers = [
     if (!client) return fail(404, 40402, "OAuth 客户端不存在");
     if (client.client_type !== "third_party") return fail(400, 40000, "该客户端是公开客户端，没有 client_secret 可轮换");
     if (unclaimedClientIds.has(client.id)) return fail(400, 40000, "该客户端尚未生成密钥，请先由申请人领取");
-    return ok({ id: client.id, client_secret: newSecret() });
+    return ok({ id: client.id, client_secret: generateClientSecret() });
   }),
   http.delete(`${API_BASE_URL}/user/oauth-clients/:id`, ({ request, params }) => {
     const user = me(request);
@@ -144,7 +143,7 @@ export const clientRequestHandlers = [
     client.is_active = true;
     found.secret_pending = false;
     found.updated_at = now();
-    return ok({ client_id: client.client_id, client_secret: newSecret() });
+    return ok({ client_id: client.client_id, client_secret: generateClientSecret() });
   }),
   http.get(`${API_BASE_URL}/admin/oauth-client-requests`, ({ request }) => {
     const user = me(request);
@@ -175,7 +174,7 @@ export const clientRequestHandlers = [
     if (found.scopes.some((s) => s.startsWith("admin:"))) return fail(400, 40000, "admin scope 不能通过申请授予");
     const client: AdminOAuthClient = {
       id: nextClientPk++,
-      client_id: newClientId(),
+      client_id: generateClientId(),
       client_name: found.client_name,
       client_type: found.client_type,
       redirect_uris: found.redirect_uris,
