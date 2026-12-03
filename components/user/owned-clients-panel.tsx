@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import {
   CLIENT_TYPE_LABELS,
   GRANT_TYPE_LABELS,
+  INTEGRATOR_GUIDE_URL,
   formatAdminDate,
   formatScope,
 } from "@/lib/constants/admin";
@@ -154,9 +155,16 @@ export function OwnedClientsPanel() {
           <h1 className="type-title2">OAuth 客户端</h1>
           <p className="mt-1 text-sm text-muted-foreground">管理你名下的 OAuth 客户端，或申请新的客户端。</p>
         </div>
-        <Button className="shrink-0" onClick={() => setRequestOpen(true)} disabled={busy}>
-          申请新客户端
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button variant="outline" asChild>
+            <a href={INTEGRATOR_GUIDE_URL} target="_blank" rel="noopener noreferrer">
+              接入指南
+            </a>
+          </Button>
+          <Button onClick={() => setRequestOpen(true)} disabled={busy}>
+            申请新客户端
+          </Button>
+        </div>
       </div>
 
       {owned.isLoading || mine.isLoading ? (

@@ -47,6 +47,7 @@ jest.mock("@/components/user/account-load-error", () => ({
 }));
 
 import { OwnedClientsPanel } from "./owned-clients-panel";
+import { INTEGRATOR_GUIDE_URL } from "@/lib/constants/admin";
 
 const client = (overrides: Record<string, unknown> = {}) => ({
   id: 5, client_id: "c-evento", client_name: "Evento", client_type: "third_party",
@@ -87,6 +88,10 @@ it("shows one empty state for both lists and opens the request form from the hea
   render(<OwnedClientsPanel />);
   expect(screen.getByRole("heading", { level: 1, name: "OAuth 客户端" })).toBeInTheDocument();
   expect(screen.getByText("还没有名下的客户端，也没有提交过申请。")).toBeInTheDocument();
+  // The integrator guide is the backend's document; the header links to it.
+  const guide = screen.getByRole("link", { name: "接入指南" });
+  expect(guide).toHaveAttribute("href", INTEGRATOR_GUIDE_URL);
+  expect(guide).toHaveAttribute("target", "_blank");
   fireEvent.click(screen.getByRole("button", { name: "申请新客户端" }));
   expect(screen.getByText("form:request")).toBeInTheDocument();
 });
