@@ -38,6 +38,10 @@ jest.mock("@/components/user/bound-email-section", () => ({
   BoundEmailSection: () => <div data-testid="bound-email-section" />,
 }));
 
+jest.mock("@/components/user/notification-settings-section", () => ({
+  NotificationSettingsSection: () => <div data-testid="notification-settings-section" />,
+}));
+
 describe("SettingsPage", () => {
   it("groups account actions into sections", () => {
     render(<SettingsPage />);
@@ -55,6 +59,20 @@ describe("SettingsPage", () => {
       "/settings/apps",
     );
     expect(screen.getByRole("button", { name: "退出登录" })).toBeInTheDocument();
+  });
+
+  it("mounts the notice preference for an administrator and nobody else", () => {
+    const { unmount } = render(<SettingsPage />);
+    expect(screen.queryByTestId("notification-settings-section")).toBeNull();
+    unmount();
+    profile.role = "admin";
+    try {
+      render(<SettingsPage />);
+      expect(screen.getByRole("heading", { name: "通知" })).toBeInTheDocument();
+      expect(screen.getByTestId("notification-settings-section")).toBeInTheDocument();
+    } finally {
+      profile.role = "member";
+    }
   });
 
   it("shows the current account context at the top", () => {

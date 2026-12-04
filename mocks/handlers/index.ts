@@ -6,6 +6,7 @@ import { clientRequestHandlers, ownedClientHandlers } from "./client-requests";
 import { corsHandlers } from "./cors";
 import { departmentHandlers } from "./departments";
 import { healthHandlers } from "./health";
+import { notificationSettingsHandlers } from "./notification-settings";
 import { oauthHandlers } from "./oauth";
 import { userHandlers } from "./user";
 
@@ -17,6 +18,7 @@ export const handlers = [
   ...alumniHandlers,
   ...authHandlers,
   ...badgeHandlers,
+  ...notificationSettingsHandlers,
   ...departmentHandlers,
   ...healthHandlers,
   ...oauthHandlers,
