@@ -16,6 +16,8 @@ The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
+- **管理员的新工单邮件通知**（对应后端 NJUPT-SAST/sast-link-backend-v2#131）：「设置」页新增「通知」一节（仅管理员可见）：开关「新工单邮件通知」，接收邮箱从本账号的登录邮箱与已绑定邮箱中选择（后端只接受这两种，无需额外验证）；保存即生效，关闭即清除。
+
 - **工单待处理提示**：有未处理工单时，顶栏的管理面板入口图标右上角、管理后台导航的「工单」带小圆点，工单页的「校友建号」/「应用申请」切换各按自己的待处理数提示，审批后随工单消失。计数取自两个队列接口的 `total`（`status=pending&page_size=1`），不新增后端接口。
 
 - **OAuth 客户端注册申请（工单）**（对应后端 NJUPT-SAST/sast-link-backend-v2#127）：讲师及以上成员在管理面板「OAuth 客户端」页（`/admin/oauth-clients`）可提交应用申请—与注册表单同一套字段，另加用途说明；`admin:*` 不可申请，`user:*` 批准即授予。申请列表显示状态、驳回原因、批准后的 `client_id`；机密客户端批准后可「生成密钥」，`client_secret` 只显示一次。工单页新增「应用申请」类型（`/admin/requests/oauth-clients`）：队列按状态筛选、分页，行内展示申请人、用途、回调与 scope，含 `user:*` 的待审申请高亮；审核对话框两步批准，驳回原因必填；`42204` 自动关闭并刷新，`42200` / `400` 提示改为驳回。

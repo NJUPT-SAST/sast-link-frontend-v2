@@ -18,6 +18,7 @@ import { DotLoading } from "@/components/ui/dot-loading";
 import { IdentityList } from "@/components/user/identity-list";
 import { BoundEmailSection } from "@/components/user/bound-email-section";
 import { BadgeSection } from "@/components/user/badge-section";
+import { NotificationSettingsSection } from "@/components/user/notification-settings-section";
 
 export default function SettingsPage() {
   const profile = useUserProfileStore((state) => state.profile);
@@ -117,6 +118,18 @@ export default function SettingsPage() {
             </Button>
           </div>
         </section>
+
+        {/* The 工单 queue the notice is about admits administrators alone, so the
+            preference is mounted for them alone — the endpoint answers 403 to
+            everyone else. */}
+        {profile.role === "admin" && (
+          <section aria-label="通知">
+            <h2 className="type-tech mb-3 text-tertiary">通知</h2>
+            <div className="border-t border-hairline">
+              <NotificationSettingsSection />
+            </div>
+          </section>
+        )}
 
       </div>
     </main>
