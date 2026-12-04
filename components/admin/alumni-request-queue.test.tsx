@@ -9,6 +9,9 @@ jest.mock("@/hooks/use-alumni-requests", () => ({
   useAlumniRequests: () => ({ data: { requests: [], page: 1, page_size: 20, total: 0 }, isLoading: mockLoading, error: mockError }),
   buildAlumniRequestsKey: () => "alumni",
 }));
+jest.mock("@/hooks/use-pending-request-counts", () => ({
+  usePendingRequestCounts: () => ({ data: undefined }),
+}));
 jest.mock("@/hooks/use-admin-list-params", () => ({
   useAlumniRequestListParams: () => [mockFilters, mockSetFilters],
 }));

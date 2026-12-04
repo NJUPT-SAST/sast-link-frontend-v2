@@ -15,6 +15,7 @@ import {
 import type { AdminOAuthClientRequestListParams, OAuthClientRequestSubmit } from "@/lib/api/types";
 import { toApiError, type ApiError } from "@/lib/api/errors";
 import { CODE_REQUEST_REVIEWED } from "@/lib/api/error-codes";
+import { PENDING_REQUESTS_KEY } from "@/hooks/use-pending-request-counts";
 
 export const MY_CLIENT_REQUESTS_KEY = "my-oauth-client-requests";
 
@@ -87,6 +88,8 @@ export function useAdminClientRequests(params: AdminOAuthClientRequestListParams
   );
   const refresh = useCallback(() => {
     void mutate(buildAdminClientRequestsKey(params));
+    // A verdict moves a ticket out of pending, so the nav and switch dots go with it.
+    void mutate(PENDING_REQUESTS_KEY);
   }, [mutate, params]);
 
   const approve = useCallback(
