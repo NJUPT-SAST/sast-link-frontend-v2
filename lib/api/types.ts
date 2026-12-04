@@ -604,8 +604,24 @@ export interface OAuthClientRequest {
    *  inactive, until the claim generates its secret and activates it. */
   secret_pending: boolean;
   reviewed_at: string | null;
+  /** Verdict-email delivery state: the counter moves before each send, the
+   *  timestamp only once the SMTP server accepted it. A reviewed request with
+   *  a null timestamp owes the applicant an email. */
+  notify_attempts: number;
+  notified_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/** A verdict response: the request plus whether its result email made it into
+ *  the queue — not the same question as whether it was delivered. */
+export interface OAuthClientRequestVerdict extends OAuthClientRequest {
+  notify_enqueued: boolean;
+}
+
+/** The outcome of a verdict-email resend. */
+export interface NotifyResult {
+  notify_enqueued: boolean;
 }
 
 /** What the applicant submits. `admin:*` is refused by the backend; `user:*`
@@ -638,4 +654,7 @@ export interface AdminOAuthClientRequestListParams {
   page?: number;
   page_size?: number;
   status?: OAuthClientRequest["status"];
+  /** Tri-state: unset = no filter; false = the backlog of reviewed requests
+   *  whose verdict email has not landed. */
+  notified?: boolean;
 }

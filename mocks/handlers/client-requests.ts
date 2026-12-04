@@ -153,9 +153,12 @@ export const clientRequestHandlers = [
     if (user.profile.role !== "admin") return fail(403, 40300, "无权限");
     const url = new URL(request.url);
     const status = url.searchParams.get("status");
+    const notified = url.searchParams.get("notified");
+    if (notified !== null && notified !== "true" && notified !== "false") return fail(400, 40000, "请求参数错误");
     const page = Number(url.searchParams.get("page") ?? 1);
     const pageSize = Number(url.searchParams.get("page_size") ?? 20);
-    const rows = mockClientRequests.filter((r) => !status || r.status === status);
+    const rows = mockClientRequests.filter((r) => (!status || r.status === status) &&
+      (notified === null || (r.notified_at !== null) === (notified === "true")));
     const start = (page - 1) * pageSize;
     return ok({ requests: rows.slice(start, start + pageSize), total: rows.length, page, page_size: pageSize });
   }),
@@ -195,7 +198,8 @@ export const clientRequestHandlers = [
     found.secret_pending = found.client_type === "third_party";
     found.reviewed_at = now();
     found.updated_at = now();
-    return ok(found, 201);
+    // The mock queue always has room; the real one reports a full queue as false.
+    return ok({ ...found, notify_enqueued: true }, 201);
   }),
   http.post(`${API_BASE_URL}/admin/oauth-client-requests/:id/reject`, async ({ request, params }) => {
     const user = me(request);
@@ -210,6 +214,16 @@ export const clientRequestHandlers = [
     found.reject_reason = body.reject_reason.trim();
     found.reviewed_at = now();
     found.updated_at = now();
-    return ok(found);
+    return ok({ ...found, notify_enqueued: true });
+  }),
+
+  http.post(`${API_BASE_URL}/admin/oauth-client-requests/:id/resend-notification`, ({ request, params }) => {
+    const user = me(request);
+    if (!user) return fail(401, 40100, "未登录");
+    if (user.profile.role !== "admin") return fail(403, 40300, "无权限");
+    const found = mockClientRequests.find((r) => r.id === Number(params.id));
+    if (!found) return fail(404, 40404, "申请不存在");
+    if (found.status === "pending") return fail(422, 42200, "该申请尚未处理");
+    return ok({ notify_enqueued: true });
   }),
 ];

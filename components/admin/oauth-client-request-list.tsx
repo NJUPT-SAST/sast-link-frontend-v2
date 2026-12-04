@@ -17,6 +17,8 @@ interface OAuthClientRequestListProps {
   requesterNames: Record<number, string>;
   busy?: boolean;
   onReview: (request: OAuthClientRequest) => void;
+  onResend?: (request: OAuthClientRequest) => void;
+  resendingId?: number | null;
 }
 
 const STATUS_LABELS: Record<OAuthClientRequest["status"], string> = {
@@ -32,10 +34,22 @@ function isCapabilityPending(request: OAuthClientRequest): boolean {
   return request.status === "pending" && request.scopes.some((s) => s.startsWith("user:"));
 }
 
+/** A reviewed request whose verdict email never landed. The applicant only
+ *  learns the outcome through that email or by revisiting the panel, so a
+ *  missing one leaves them waiting on something that already happened.
+ *  `notify_attempts > 0` with no `notified_at` is a delivery that was tried
+ *  and failed; zero attempts means it never left the queue. Both need a human,
+ *  so both surface. Unlike alumni tickets there is no silent variant: the
+ *  applicant asked in-app and the rejection reason is the answer they are
+ *  waiting for. */
+function isNotifyPending(request: OAuthClientRequest): boolean {
+  return request.status !== "pending" && request.notified_at === null;
+}
+
 /** One request per card, in the same language as the alumni queue: what the
  *  reviewer is about to register sits on the card, not behind the dialog, so an
  *  obviously wrong callback is visible while scanning. */
-export function OAuthClientRequestList({ requests, requesterNames, busy = false, onReview }: OAuthClientRequestListProps) {
+export function OAuthClientRequestList({ requests, requesterNames, busy = false, onReview, onResend, resendingId = null }: OAuthClientRequestListProps) {
   if (requests.length === 0) {
     return (
       <div className="flex h-40 items-center justify-center border-t border-hairline text-sm text-tertiary">
@@ -117,12 +131,34 @@ export function OAuthClientRequestList({ requests, requesterNames, busy = false,
               )}
             </p>
           )}
+          {isNotifyPending(request) && (
+            <p className="text-sm text-muted-foreground">
+              <span className="text-tertiary">通知状态：</span>
+              {request.notify_attempts > 0
+                ? `已尝试 ${request.notify_attempts} 次，均未确认送达`
+                : "尚未发送"}
+              。申请人可能不知道审批结果，请重发或手动联系。
+            </p>
+          )}
 
-          {request.status === "pending" && (
+          {(request.status === "pending" || (onResend && isNotifyPending(request))) && (
             <div className="flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => onReview(request)}>
-                审核
-              </Button>
+              {onResend && isNotifyPending(request) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy || resendingId === request.id}
+                  onClick={() => onResend(request)}
+                >
+                  {resendingId === request.id ? "重发中…" : "重发通知"}
+                </Button>
+              )}
+              {request.status === "pending" && (
+                <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => onReview(request)}>
+                  审核
+                </Button>
+              )}
             </div>
           )}
         </li>

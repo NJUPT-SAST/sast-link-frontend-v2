@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import type { OAuthClientRequest } from "@/lib/api/types";
+import type { OAuthClientRequest, OAuthClientRequestVerdict } from "@/lib/api/types";
 import { OAuthClientRequestReviewDialog } from "./oauth-client-request-review-dialog";
 
 const pending: OAuthClientRequest = {
@@ -17,11 +17,13 @@ const pending: OAuthClientRequest = {
   client_id: null,
   secret_pending: false,
   reviewed_at: null,
+  notify_attempts: 0,
+  notified_at: null,
   created_at: "2026-12-03T12:00:00Z",
   updated_at: "2026-12-03T12:00:00Z",
 };
 
-const approved: OAuthClientRequest = { ...pending, status: "approved", client_id: "approved-id", secret_pending: true };
+const approved: OAuthClientRequestVerdict = { ...pending, status: "approved", client_id: "approved-id", secret_pending: true, notify_enqueued: true };
 
 function apiFailure(status: number, code: number, message: string) {
   return { isAxiosError: true, response: { status, data: { code, message, data: null }, headers: {} }, message };
@@ -102,4 +104,15 @@ it("shows a throttle or outage as a retryable message, not as a reason to reject
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent("请求过于频繁");
   expect(alert).not.toHaveTextContent("请驳回");
+});
+
+// Whether the applicant's email made it into the queue is the reviewer's to
+// see: a false is the cue to use the list's resend, not to approve again.
+it("reports whether the verdict email was queued", async () => {
+  renderDialog({
+    onApprove: jest.fn().mockResolvedValue({ ...approved, notify_enqueued: false }),
+  });
+  fireEvent.click(screen.getByRole("button", { name: "批准" }));
+  fireEvent.click(screen.getByRole("button", { name: "确认批准" }));
+  expect(await screen.findByText("结果邮件未能入队，请在列表中重发通知。")).toBeInTheDocument();
 });
