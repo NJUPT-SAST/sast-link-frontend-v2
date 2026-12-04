@@ -16,6 +16,8 @@ The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
+- **应用申请审批结果邮件的送达状态**（对应后端 NJUPT-SAST/sast-link-backend-v2#132）：应用申请队列的已审批卡片显示结果邮件的送达状态（尚未发送 / 已尝试 N 次未确认），未送达时可「重发通知」；队列新增「通知送达」过滤器；批准后的结果页与驳回提示会说明结果邮件是否已入队。审计字典补齐 `oauth_client_request_resend_notification`。
+
 - **管理员的新工单邮件通知**（对应后端 NJUPT-SAST/sast-link-backend-v2#131）：「设置」页新增「通知」一节（仅管理员可见）：开关「新工单邮件通知」，接收邮箱从本账号的登录邮箱与已绑定邮箱中选择（后端只接受这两种，无需额外验证）；保存即生效，关闭即清除。
 
 - **工单待处理提示**：有未处理工单时，顶栏的管理面板入口图标右上角、管理后台导航的「工单」带小圆点，工单页的「校友建号」/「应用申请」切换各按自己的待处理数提示，审批后随工单消失。计数取自两个队列接口的 `total`（`status=pending&page_size=1`），不新增后端接口。

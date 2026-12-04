@@ -131,6 +131,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   alumni_request_approve: "通过建号申请",
   alumni_request_reject: "驳回建号申请",
   alumni_request_resend_notification: "重发建号通知",
+  oauth_client_request_resend_notification: "重发应用申请结果邮件",
   // OAuth 客户端申请工单
   oauth_client_request_submit: "提交应用申请",
   oauth_client_request_claim: "生成应用密钥",
