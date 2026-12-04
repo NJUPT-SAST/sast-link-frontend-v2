@@ -16,6 +16,16 @@ jest.mock("@/store/use-user-profile-store", () => ({
     selector({ profile: { role: mockRole() } }),
 }));
 
+let mockPending: { alumni: number; oauthClients: number } | undefined;
+let mockEnabled: boolean | undefined;
+jest.mock("@/hooks/use-pending-request-counts", () => ({
+  ...jest.requireActual("@/hooks/use-pending-request-counts"),
+  usePendingRequestCounts: (enabled: boolean) => {
+    mockEnabled = enabled;
+    return { data: enabled ? mockPending : undefined };
+  },
+}));
+
 jest.mock("next/navigation", () => ({
   usePathname: () => mockPathname(),
 }));
@@ -23,6 +33,8 @@ jest.mock("next/navigation", () => ({
 describe("TopBar", () => {
   beforeEach(() => {
     mockRole.mockReturnValue("member");
+    mockPending = undefined;
+    mockEnabled = undefined;
   });
 
   it("renders borderless tools and links settings", () => {
@@ -52,6 +64,22 @@ describe("TopBar", () => {
       "href",
       "/admin/users",
     );
+  });
+
+  it("badges the admin entry while tickets are pending, and only reads the counts for an admin", () => {
+    mockRole.mockReturnValue("admin");
+    mockPending = { alumni: 0, oauthClients: 1 };
+    const { unmount } = render(<TopBar />);
+    expect(mockEnabled).toBe(true);
+    const entry = screen.getByRole("link", { name: "管理面板，有待处理的工单" });
+    expect(entry.querySelector("[aria-hidden]")).not.toBeNull();
+    unmount();
+
+    mockPending = { alumni: 2, oauthClients: 0 };
+    mockRole.mockReturnValue("lecturer");
+    render(<TopBar />);
+    expect(screen.getByRole("link", { name: "管理面板" })).toBeInTheDocument();
+    expect(mockEnabled).toBe(false);
   });
 
   it("hides the admin entry for non-admins", () => {

@@ -8,6 +8,7 @@ import { approveAlumniRequest, rejectAlumniRequest, resendAlumniRequestNotificat
 import { toApiError } from "@/lib/api/errors";
 import { message } from "@/lib/message";
 import { useAlumniRequests, buildAlumniRequestsKey } from "@/hooks/use-alumni-requests";
+import { PENDING_REQUESTS_KEY } from "@/hooks/use-pending-request-counts";
 import { useAlumniRequestListParams } from "@/hooks/use-admin-list-params";
 import { ALUMNI_REQUEST_STATUS_LABELS } from "@/lib/constants/admin";
 import { DEFAULT_PAGE_SIZE } from "@/lib/admin/list-query";
@@ -41,8 +42,10 @@ export function AlumniRequestQueue() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [resendingId, setResendingId] = useState<number | null>(null);
 
+  // A verdict moves a ticket out of pending, so the nav and switch dots go with it.
   const refresh = useCallback(() => {
     void mutate(buildAlumniRequestsKey(filters));
+    void mutate(PENDING_REQUESTS_KEY);
   }, [mutate, filters]);
 
   const handleApprove = useCallback(

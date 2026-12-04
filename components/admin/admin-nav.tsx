@@ -5,11 +5,15 @@ import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 import { ADMIN_NAV_ITEMS } from "@/lib/constants/admin";
+import { usePendingRequestCounts, hasPendingRequests } from "@/hooks/use-pending-request-counts";
+import { PendingDot } from "@/components/admin/pending-dot";
 import { useUserProfileStore } from "@/store/use-user-profile-store";
 
 export function AdminNav() {
   const pathname = usePathname();
   const role = useUserProfileStore((state) => state.profile.role);
+  // 工单 is admin-only, so only an admin reads the counts.
+  const { data: pending } = usePendingRequestCounts(role === "admin");
 
   const items = ADMIN_NAV_ITEMS.filter((item) => item.roles.includes(role));
 
@@ -35,6 +39,9 @@ export function AdminNav() {
                 )}
               >
                 {item.label}
+                {item.href === "/admin/requests" && hasPendingRequests(pending) && (
+                  <PendingDot label="有待处理的工单" />
+                )}
               </Link>
             </li>
           );

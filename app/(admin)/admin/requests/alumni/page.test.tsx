@@ -5,6 +5,9 @@ jest.mock("@/hooks/use-alumni-requests", () => ({
   useAlumniRequests: () => ({ data: undefined, isLoading: false, error: undefined }),
   buildAlumniRequestsKey: () => "alumni",
 }));
+jest.mock("@/hooks/use-pending-request-counts", () => ({
+  usePendingRequestCounts: () => ({ data: undefined }),
+}));
 jest.mock("@/hooks/use-admin-list-params", () => ({
   useAlumniRequestListParams: () => [{}, jest.fn()],
 }));
