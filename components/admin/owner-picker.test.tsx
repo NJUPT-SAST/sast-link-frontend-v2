@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 const mockUsers = jest.fn();
@@ -54,4 +55,21 @@ it("does not hit the directory before a keyword is typed, and only offers eligib
   expect(screen.getByText(/B24040525 · #7 · 讲师/)).toBeInTheDocument();
   fireEvent.click(screen.getByText("刘华强"));
   expect(onChange).toHaveBeenCalledWith(7);
+});
+
+it("names a freshly picked owner from the search that found them, before the registry does", async () => {
+  mockUsers.mockReturnValue({
+    data: { users: [{ id: 7, name: "刘华强", student_id: "B24040525", role: "lecturer" }], total: 1, page: 1, page_size: 8 },
+    isLoading: false,
+  });
+  // No ownerNames: the page resolves those only for owners already on a client,
+  // so a pick would otherwise read as 用户 #7 until the next fetch.
+  function Harness() {
+    const [value, setValue] = useState<number | null>(null);
+    return <OwnerPicker id="o" isCreate={false} value={value} onChange={setValue} />;
+  }
+  render(<Harness />);
+  fireEvent.change(screen.getByLabelText("所有者"), { target: { value: "刘" } });
+  fireEvent.click(await screen.findByText("刘华强"));
+  expect(await screen.findByText(/当前：/)).toHaveTextContent("刘华强");
 });

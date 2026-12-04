@@ -42,6 +42,11 @@ export function OwnerPicker({ id, isCreate, value, ownerNames, onChange, disable
   const params: AdminUserListParams = { keyword: query, page: 1, page_size: 8 };
   // No search, no fetch: the picker only hits the directory once a keyword exists.
   const { data, isLoading } = useAdminUsers(query ? params : undefined);
+  // The page resolves owner names only for owners already on a client, so a
+  // freshly picked one would read as 用户 #id until the next fetch. The search
+  // that found them named them; the pick remembers the name for the 当前 line.
+  const [pickedNames, setPickedNames] = useState<Record<number, string>>({});
+  const currentName = pickedNames[value ?? -1] ?? ownerNames?.[value ?? -1];
 
   return (
     <div className="flex flex-col gap-2">
@@ -55,7 +60,7 @@ export function OwnerPicker({ id, isCreate, value, ownerNames, onChange, disable
           </span>
         ) : (
           <span>
-            当前：<strong>{ownerNames?.[value] ?? `用户 #${value}`}</strong>
+            当前：<strong>{currentName ?? `用户 #${value}`}</strong>
             {isCreate && (
               <button
                 type="button"
@@ -95,6 +100,7 @@ export function OwnerPicker({ id, isCreate, value, ownerNames, onChange, disable
                   type="button"
                   className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent"
                   onClick={() => {
+                    if (user.name) setPickedNames((prev) => ({ ...prev, [user.id]: user.name }));
                     onChange(user.id);
                     setKeyword("");
                   }}
