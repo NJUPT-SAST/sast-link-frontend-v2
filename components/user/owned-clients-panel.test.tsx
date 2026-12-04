@@ -166,12 +166,14 @@ it("deletes through the confirm step", async () => {
   await waitFor(() => expect(deleteClient).toHaveBeenCalledWith(5));
 });
 
-it("leaves the toggle of an admin-scoped client to the console", () => {
-  hooks({ clients: [client({ scopes: ["openid", "admin:read"] })] });
+it("leaves the toggle of an admin-scoped client to the console, and says so in the open", () => {
+  hooks({ clients: [client({ scopes: ["openid", "admin:read"] }), client({ id: 6, client_id: "c-portal", client_name: "Portal", is_active: false })] });
   render(<OwnedClientsPanel />);
   const toggle = screen.getByRole("button", { name: "停用" });
   expect(toggle).toBeDisabled();
-  expect(toggle).toHaveAttribute("title", "含 admin:* 权限的客户端只能由管理员启停");
+  // Touch has no hover: the reason is a visible line, not a title.
+  expect(screen.getByText("含 admin:* 权限的客户端只能由管理员启停。")).toBeInTheDocument();
+  expect(screen.getAllByText("启用")).toHaveLength(1);
 });
 
 it("keeps the request form open and shows the backend's reason when the submit fails", async () => {

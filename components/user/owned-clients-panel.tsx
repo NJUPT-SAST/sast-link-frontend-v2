@@ -155,7 +155,7 @@ export function OwnedClientsPanel() {
           <h1 className="type-title2">OAuth 客户端</h1>
           <p className="mt-1 text-sm text-muted-foreground">管理你名下的 OAuth 客户端，或申请新的客户端。</p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <Button variant="outline" asChild>
             <a href={INTEGRATOR_GUIDE_URL} target="_blank" rel="noopener noreferrer">
               接入指南
@@ -377,6 +377,11 @@ function ClientCard({
           <span className="text-tertiary">密钥：</span>尚未生成，客户端在领取前保持停用。
         </p>
       )}
+      {toggleLocked && !pendingSecret && (
+        // Touch has no hover, so the reason a disabled toggle gives as a title
+        // elsewhere is a line of its own here.
+        <p className="text-xs text-tertiary">含 admin:* 权限的客户端只能由管理员启停。</p>
+      )}
       <div className="flex flex-wrap justify-end gap-2">
         {pendingSecret ? (
           <Button type="button" size="sm" variant="outline" onClick={() => onClaim(claim)} disabled={busy}>
@@ -388,7 +393,6 @@ function ClientCard({
             size="sm"
             variant="outline"
             disabled={busy || toggleLocked}
-            title={toggleLocked ? "含 admin:* 权限的客户端只能由管理员启停" : undefined}
             onClick={() => onToggle(client)}
           >
             {client.is_active ? "停用" : "启用"}
