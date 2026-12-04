@@ -87,6 +87,14 @@ it("shows the verdict email's delivery state and offers a resend only when one i
   expect(cards[2].querySelector("button")).toBeNull();
 });
 
+it("shows no delivery line on a pending card, which owes nothing yet", () => {
+  render(
+    <OAuthClientRequestList requesterNames={{}} onReview={jest.fn()} onResend={jest.fn()} requests={[{ ...base, id: 8 }]} />,
+  );
+  expect(screen.queryByText(/通知状态/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "重发通知" })).toBeNull();
+});
+
 it("offers no resend when the page passes no handler", () => {
   render(
     <OAuthClientRequestList requesterNames={{}} onReview={jest.fn()} requests={[{ ...base, id: 1, status: "rejected" }]} />,
