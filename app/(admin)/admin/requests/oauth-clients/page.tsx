@@ -5,8 +5,9 @@ import useSWR from "swr";
 
 import type { AdminOAuthClientRequestListParams, OAuthClientRequest } from "@/lib/api/types";
 import { getAdminUsersBatch } from "@/lib/api/admin";
+import { REQUEST_NOTIFIED_OPTIONS } from "@/lib/constants/admin";
 import { useAdminClientRequests } from "@/hooks/use-client-requests";
-import { RequestQueue, RequestQueueFilterSelect, type RequestQueueFilterOption } from "@/components/admin/request-queue";
+import { RequestQueue, RequestQueueFilterSelect, RequestQueueHint, type RequestQueueFilterOption } from "@/components/admin/request-queue";
 import { message } from "@/lib/message";
 import { toApiError } from "@/lib/api/errors";
 import { RequestKindSwitch } from "@/components/admin/request-kind-tabs";
@@ -18,12 +19,6 @@ const STATUS_OPTIONS: RequestQueueFilterOption[] = [
   { value: "pending", label: "待审批" },
   { value: "approved", label: "已批准" },
   { value: "rejected", label: "已驳回" },
-];
-
-const NOTIFIED_OPTIONS: RequestQueueFilterOption[] = [
-  { value: "", label: "全部" },
-  { value: "true", label: "已送达" },
-  { value: "false", label: "未送达" },
 ];
 
 /** Applicant names for one page of the queue, resolved in a single batch read.
@@ -94,12 +89,20 @@ export default function AdminOAuthClientRequestsPage() {
           options: STATUS_OPTIONS,
           onChange: (value) => update({ status: (value || undefined) as AdminOAuthClientRequestListParams["status"] }),
         }}
+        hint={
+          params.notified === false && params.status === undefined ? (
+            <RequestQueueHint>
+              “未送达”也包含尚未审核的申请。要只看待补发的，请把状态选为
+              “已批准”或“已驳回”，带“通知未送达”标记的行即待处理项。
+            </RequestQueueHint>
+          ) : undefined
+        }
         extraFilters={
           <RequestQueueFilterSelect
             id="notified"
             label="通知送达"
             value={params.notified === undefined ? "" : String(params.notified)}
-            options={NOTIFIED_OPTIONS}
+            options={REQUEST_NOTIFIED_OPTIONS}
             onChange={(value) => update({ notified: value === "" ? undefined : value === "true" })}
           />
         }

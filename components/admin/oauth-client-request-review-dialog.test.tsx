@@ -62,6 +62,7 @@ it("approves in two steps and reports the registered client without a secret", a
   await waitFor(() => expect(onApprove).toHaveBeenCalledWith(9));
   expect(await screen.findByText(/客户端已注册到申请人名下（approved-id）/)).toBeInTheDocument();
   expect(screen.getByText("密钥由申请人自行生成。")).toBeInTheDocument();
+  expect(screen.getByText("结果邮件已进入发送队列。")).toBeInTheDocument();
   expect(screen.queryByText(/client_secret/)).not.toBeInTheDocument();
 });
 

@@ -224,6 +224,11 @@ export const clientRequestHandlers = [
     const found = mockClientRequests.find((r) => r.id === Number(params.id));
     if (!found) return fail(404, 40404, "申请不存在");
     if (found.status === "pending") return fail(422, 42200, "该申请尚未处理");
+    // Stands in for the worker: the attempt is counted and, the mock relay
+    // being always up, the delivery confirmed, so the card leaves the backlog.
+    found.notify_attempts += 1;
+    found.notified_at = new Date().toISOString();
+    found.updated_at = now();
     return ok({ notify_enqueued: true });
   }),
 ];

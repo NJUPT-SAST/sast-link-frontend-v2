@@ -25,6 +25,9 @@ export function buildAdminClientRequestsKey(params: AdminOAuthClientRequestListP
   if (params.status) search.set("status", params.status);
   search.set("page", String(params.page ?? 1));
   search.set("page_size", String(params.page_size ?? 20));
+  // Part of the key: without it, switching the delivery filter would re-render
+  // the same cached page instead of fetching the other set.
+  if (params.notified !== undefined) search.set("notified", String(params.notified));
   return `admin-oauth-client-requests?${search.toString()}`;
 }
 

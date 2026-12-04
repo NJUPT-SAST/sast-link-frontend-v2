@@ -10,7 +10,7 @@ import { message } from "@/lib/message";
 import { useAlumniRequests, buildAlumniRequestsKey } from "@/hooks/use-alumni-requests";
 import { PENDING_REQUESTS_KEY } from "@/hooks/use-pending-request-counts";
 import { useAlumniRequestListParams } from "@/hooks/use-admin-list-params";
-import { ALUMNI_REQUEST_STATUS_LABELS } from "@/lib/constants/admin";
+import { ALUMNI_REQUEST_STATUS_LABELS, REQUEST_NOTIFIED_OPTIONS } from "@/lib/constants/admin";
 import { DEFAULT_PAGE_SIZE } from "@/lib/admin/list-query";
 import {
   RequestQueue,
@@ -25,12 +25,6 @@ import { AlumniRequestReviewDialog } from "@/components/admin/alumni-request-rev
 const STATUS_OPTIONS: RequestQueueFilterOption[] = [
   { value: "", label: "全部状态" },
   ...Object.entries(ALUMNI_REQUEST_STATUS_LABELS).map(([value, label]) => ({ value, label })),
-];
-
-const NOTIFIED_OPTIONS: RequestQueueFilterOption[] = [
-  { value: "", label: "全部" },
-  { value: "true", label: "已送达" },
-  { value: "false", label: "未送达" },
 ];
 
 export function AlumniRequestQueue() {
@@ -125,7 +119,7 @@ export function AlumniRequestQueue() {
           id="notified"
           label="通知送达"
           value={filters.notified === undefined ? "" : String(filters.notified)}
-          options={NOTIFIED_OPTIONS}
+          options={REQUEST_NOTIFIED_OPTIONS}
           onChange={(value) =>
             updateFilters({
               ...filters,

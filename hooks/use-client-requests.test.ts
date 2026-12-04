@@ -32,6 +32,12 @@ it("builds the queue key with defaults and omits an unset status", () => {
   expect(buildAdminClientRequestsKey({ status: "pending", page: 3, page_size: 50 })).toBe(
     "admin-oauth-client-requests?status=pending&page=3&page_size=50",
   );
+  // The delivery filter is part of the key: without it, switching the filter
+  // would re-render the same cached page instead of fetching the other set.
+  expect(buildAdminClientRequestsKey({ notified: false })).toBe(
+    "admin-oauth-client-requests?page=1&page_size=20&notified=false",
+  );
+  expect(buildAdminClientRequestsKey({ notified: true })).not.toBe(buildAdminClientRequestsKey({}));
 });
 
 it("refreshes the queue when someone else ruled on the ticket first", async () => {
@@ -54,7 +60,7 @@ it("re-reads the open-ticket counts after a verdict", async () => {
   const { result } = renderHook(() => ({
     queue: useAdminClientRequests({}),
     pending: usePendingRequestCounts(true),
-  }));
+  }), { wrapper: freshCache });
   await waitFor(() => expect(result.current.pending.data).toEqual({ alumni: 0, oauthClients: 0 }));
   const pendingReads = () => mockApi.list.mock.calls.filter(([params]) => params?.status === "pending").length;
   expect(pendingReads()).toBe(1);
