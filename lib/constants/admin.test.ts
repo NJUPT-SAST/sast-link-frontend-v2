@@ -1,8 +1,10 @@
 import { ADMIN_NAV_ITEMS, AUDIT_ACTION_LABELS, AUDIT_RESOURCE_LABELS } from "./admin";
 
-// 从 sast-link-backend-v2 全部审计写入点（internal/service 下各服务 audit / buildAuditEntry /
-// auditParams 调用）系统化核对得到的 action 全集。oauth_consent / oauth_grants_* 等
-// checkLimit 限流 key 不是审计写入值，已排除。
+// 后端全部审计写入点的 action 全集。不是手维护的清单：在后端仓库跑
+//   grep -rhoE '(action|auditAction)[A-Za-z]*\s*=\s*"[a-z_]+"' internal/ --include=*.go | grep -v _test
+//   grep -rhoE '"[a-z_]+", "(session|user|identity|verification_code|oauth_client|alumni_request|oauth_client_request)"' internal/ --include=*.go | grep -v _test
+//   grep -rhoE 'Action: +"[a-z_]+"' internal/ --include=*.go | grep -v _test
+// 三条合起来去重，再与下面的数组比对；限流 key 与 metric 名（oauth_consent_*、*_total）不是审计值，已排除。
 const BACKEND_AUDIT_ACTIONS = [
   "login",
   "logout",
@@ -22,6 +24,9 @@ const BACKEND_AUDIT_ACTIONS = [
   "oauth_unbind",
   "oauth_login",
   "oauth_login_exchange",
+  "badge_enable",
+  "badge_disable",
+  "user_purge",
   "oauth_authorize",
   "oauth_token",
   "oauth_revoke",
@@ -34,11 +39,16 @@ const BACKEND_AUDIT_ACTIONS = [
   "admin_user_update",
   "admin_user_delete",
   "admin_user_restore",
+  // 所有者面（/user/oauth-clients），无 admin_ 前缀。
+  "oauth_client_update",
+  "oauth_client_rotate_secret",
+  "oauth_client_delete",
   // 校友建号工单。alumni_request_submit 写入时
   // user_id 为 NULL（提交人未登录），approve 伴随一条 admin_user_create。
   "alumni_request_submit",
   "alumni_request_approve",
   "alumni_request_reject",
+  "alumni_request_resend_notification",
   // OAuth 客户端申请工单。申请人的两个动作无 admin_ 前缀（与其他 /user 动作一致），
   // approve 伴随一条 admin_oauth_client_create。
   "oauth_client_request_submit",
@@ -56,6 +66,7 @@ const BACKEND_AUDIT_RESOURCES = [
   "oauth",
   "alumni_request",
   "oauth_client_request",
+  "badge",
 ];
 
 // 前端字典的键必须与后端审计写入值严格一一对应（缺失或多余都会失败）。
