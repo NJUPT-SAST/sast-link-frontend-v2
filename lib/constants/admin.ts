@@ -103,6 +103,11 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   oauth_unbind: "解绑第三方账号",
   oauth_login: "第三方登录",
   oauth_login_exchange: "第三方登录码交换",
+  // 徽标共享
+  badge_enable: "开启徽标共享",
+  badge_disable: "暂停徽标共享",
+  // 账号清除（retention worker，user_id / actor_client_id 均为 NULL）
+  user_purge: "物理清除注销账号",
   // OAuth 授权流程
   oauth_authorize: "发起授权",
   oauth_token: "兑换令牌",
@@ -117,10 +122,15 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   admin_user_update: "更新用户（管理）",
   admin_user_delete: "删除用户（管理）",
   admin_user_restore: "恢复用户（管理）",
+  // 所有者面（/user/oauth-clients，后端无 admin_ 前缀）
+  oauth_client_update: "更新名下客户端",
+  oauth_client_rotate_secret: "轮换名下客户端密钥",
+  oauth_client_delete: "删除名下客户端",
   // 校友建号工单
   alumni_request_submit: "提交建号申请",
   alumni_request_approve: "通过建号申请",
   alumni_request_reject: "驳回建号申请",
+  alumni_request_resend_notification: "重发建号通知",
   // OAuth 客户端申请工单
   oauth_client_request_submit: "提交应用申请",
   oauth_client_request_claim: "生成应用密钥",
@@ -139,6 +149,7 @@ export const AUDIT_RESOURCE_LABELS: Record<string, string> = {
   verification_code: "验证码",
   oauth: "OAuth",
   alumni_request: "建号申请",
+  badge: "徽标",
   oauth_client_request: "应用申请",
 };
 
