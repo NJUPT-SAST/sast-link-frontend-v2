@@ -20,7 +20,7 @@ type Draft = { ticket_created: boolean; email: string };
  * address the account has already proved it reads, so the choice is a list of
  * the login email and the bound other_mail addresses, never a free-text field. */
 export function NotificationSettingsSection() {
-  const { settings, isLoading, error, isValidating, mutate } = useNotificationSettings(true);
+  const { settings, isLoading, error, isValidating, mutate } = useNotificationSettings();
   // The draft is the user's in-progress edit; null means "show what the server
   // has". Keeping it separate from the SWR cache means a refetch cannot
   // overwrite a half-made choice.
@@ -79,6 +79,9 @@ export function NotificationSettingsSection() {
         <Switch
           id="ticket-created"
           checked={current.ticket_created}
+          // Disabled while a save is in flight (an edit then would be discarded by
+          // the reset below and misreported), and with no mailbox to receive at.
+          disabled={busy || settings.eligible_emails.length === 0}
           onCheckedChange={(checked) => setDraft({ ...current, ticket_created: checked })}
           aria-label="新工单邮件通知"
         />
@@ -110,8 +113,9 @@ export function NotificationSettingsSection() {
         <span className="text-sm text-tertiary">只能是本账号的登录邮箱或已绑定的邮箱。</span>
       </div>
       <div>
-        <Button type="button" size="sm" onClick={() => void save()} disabled={busy || !dirty}>
-          {busy ? <DotLoading /> : "保存"}
+        <Button type="button" size="sm" onClick={() => void save()} disabled={busy || !dirty} aria-busy={busy}>
+          {busy && <DotLoading />}
+          保存
         </Button>
       </div>
     </div>

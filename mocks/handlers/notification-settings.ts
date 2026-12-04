@@ -1,12 +1,8 @@
-import { http, HttpResponse } from "msw";
+import { http } from "msw";
 
 import { API_BASE_URL } from "@/lib/config/public";
 import { findUserByAccessToken, type MockUser } from "../data/users";
-import { failEnvelope } from "./respond";
-
-function ok<T>(data: T) {
-  return HttpResponse.json({ code: 0, message: "ok", data });
-}
+import { failEnvelope, okEnvelope } from "./respond";
 
 function authenticated(request: Request) {
   const value = request.headers.get("Authorization");
@@ -16,7 +12,7 @@ function authenticated(request: Request) {
 // The preference per account. Row existence is the switch on the backend, so
 // turning the notice off removes the entry — there is no "off but remembered"
 // state to drift.
-const preferences = new Map<number, string>();
+export const notificationSettingsState = new Map<number, string>();
 
 function eligibleEmails(user: MockUser) {
   return [
@@ -26,7 +22,7 @@ function eligibleEmails(user: MockUser) {
 }
 
 function status(user: MockUser) {
-  const email = preferences.get(user.id);
+  const email = notificationSettingsState.get(user.id);
   return { ticket_created: email !== undefined, email: email ?? "", eligible_emails: eligibleEmails(user) };
 }
 
@@ -35,7 +31,7 @@ export const notificationSettingsHandlers = [
     const user = authenticated(request);
     if (!user) return failEnvelope(401, 40100, "未认证");
     if (user.profile.role !== "admin") return failEnvelope(403, 40300, "无权限");
-    return ok(status(user));
+    return okEnvelope(status(user));
   }),
 
   http.put(`${API_BASE_URL}/user/notification-settings`, async ({ request }) => {
@@ -45,13 +41,13 @@ export const notificationSettingsHandlers = [
     const body = (await request.json().catch(() => null)) as { ticket_created?: unknown; email?: unknown } | null;
     if (!body || typeof body.ticket_created !== "boolean") return failEnvelope(400, 40000, "请求参数错误");
     if (!body.ticket_created) {
-      preferences.delete(user.id);
-      return ok(status(user));
+      notificationSettingsState.delete(user.id);
+      return okEnvelope(status(user));
     }
     const wanted = String(body.email ?? "").trim().toLowerCase();
     const email = eligibleEmails(user).find((candidate) => candidate.toLowerCase() === wanted);
     if (!email) return failEnvelope(400, 40000, "接收邮箱必须是本账号的登录邮箱或已绑定的邮箱");
-    preferences.set(user.id, email);
-    return ok(status(user));
+    notificationSettingsState.set(user.id, email);
+    return okEnvelope(status(user));
   }),
 ];

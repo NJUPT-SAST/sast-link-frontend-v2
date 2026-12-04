@@ -9,11 +9,11 @@ import { getSession } from "@/lib/token";
 /** Shared SWR cache for the current administrator's new-ticket notice
  * preference. Keyed by account like the other /user reads, so switching
  * accounts never renders the previous one's mailbox. */
-export function useNotificationSettings(enabled: boolean) {
+export function useNotificationSettings() {
   const { data, error, isValidating, mutate } = useSWR(
     () => {
       const session = getSession();
-      if (!session || !enabled) return null;
+      if (!session) return null;
       return `user:notification-settings:${sessionAccountKey(session)}`;
     },
     () => getNotificationSettings().then((response) => response.data.data),

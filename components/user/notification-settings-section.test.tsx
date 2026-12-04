@@ -73,6 +73,29 @@ it("surfaces the backend's refusal verbatim and keeps the draft", async () => {
   expect(screen.getByRole("button", { name: "保存" })).toBeEnabled();
 });
 
+it("offers nothing to turn on when the account has no mailbox to receive at", () => {
+  mockSettings = { ticket_created: false, email: "", eligible_emails: [] };
+  render(<NotificationSettingsSection />);
+  expect(screen.getByRole("switch", { name: "新工单邮件通知" })).toBeDisabled();
+  expect(screen.getByRole("combobox", { name: "接收邮箱" })).toBeDisabled();
+  expect(screen.getByRole("option")).toHaveTextContent("无可用的已验证邮箱");
+});
+
+it("keeps the controls locked while a save is in flight", async () => {
+  mockSettings = on;
+  let release: (value: unknown) => void = () => {};
+  mockUpdate.mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
+  render(<NotificationSettingsSection />);
+  fireEvent.click(screen.getByRole("switch", { name: "新工单邮件通知" }));
+  fireEvent.click(screen.getByRole("button", { name: "保存" }));
+  await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+  expect(screen.getByRole("switch", { name: "新工单邮件通知" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "保存" })).toHaveAttribute("aria-busy", "true");
+  release({ data: { data: off } });
+  await waitFor(() => expect(screen.getByRole("button", { name: "保存" })).toBeDisabled());
+  expect(screen.getByRole("switch", { name: "新工单邮件通知" })).toBeEnabled();
+});
+
 it("shows the load failure with a retry", () => {
   mockSettings = undefined;
   mockError = new Error("boom");
