@@ -74,7 +74,7 @@ export function NotificationSettingsSection() {
   };
 
   return (
-    <div className="flex flex-col gap-4 py-2">
+    <div className="flex flex-col gap-5 pt-4">
       <div className="flex flex-wrap items-center gap-3">
         <Switch
           id="ticket-created"
@@ -93,7 +93,7 @@ export function NotificationSettingsSection() {
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="notify-email" className="type-tech shrink-0 text-[13px] text-muted-foreground">
+        <label htmlFor="notify-email" className="type-tech shrink-0 text-tertiary">
           接收邮箱
         </label>
         <Select
