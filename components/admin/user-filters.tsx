@@ -176,21 +176,21 @@ export function UserFilters({ value, onChange }: UserFiltersProps) {
           </Select>
         </div>
         <div className={fieldClass}>
-          <label htmlFor="state" className={labelClass}>
-            状态
-          </label>
-          <Select id="state" {...form.register("state")} className={selectClass}>
-            {STATE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </Select>
-        </div>
-        <div className={fieldClass}>
           <label htmlFor="department" className={labelClass}>
             部门
           </label>
           <Select id="department" {...form.register("department")} className={selectClass}>
             {departmentOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </Select>
+        </div>
+        <div className={fieldClass}>
+          <label htmlFor="state" className={labelClass}>
+            状态
+          </label>
+          <Select id="state" {...form.register("state")} className={selectClass}>
+            {STATE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
           </Select>
