@@ -72,7 +72,7 @@ it("toasts whether a resend made it into the queue", async () => {
 
   mockApi.resend.mockResolvedValueOnce({ notify_enqueued: false });
   fireEvent.click(screen.getByRole("button", { name: "resend-fixture" }));
-  await waitFor(() => expect(message.warning).toHaveBeenCalledWith("发送队列已满，请稍后重试"));
+  await waitFor(() => expect(message.warning).toHaveBeenCalledWith("未能重新入队，请稍后重试；持续失败请手动联系申请人"));
 });
 
 // The dialog closes on a rejection, so the queue caveat for the verdict email

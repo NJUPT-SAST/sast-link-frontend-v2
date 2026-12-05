@@ -70,7 +70,7 @@ export default function AdminOAuthClientRequestsPage() {
     try {
       const result = await resend(request.id);
       message[result.notify_enqueued ? "success" : "warning"](
-        result.notify_enqueued ? "已重新入队，稍后可刷新查看送达状态" : "发送队列已满，请稍后重试",
+        result.notify_enqueued ? "已重新入队，稍后可刷新查看送达状态" : "未能重新入队，请稍后重试；持续失败请手动联系申请人",
       );
     } catch (caught) {
       message.error(toApiError(caught).message);
@@ -93,7 +93,7 @@ export default function AdminOAuthClientRequestsPage() {
           params.notified === false && params.status === undefined ? (
             <RequestQueueHint>
               “未送达”也包含尚未审核的申请。要只看待补发的，请把状态选为
-              “已批准”或“已驳回”，带“通知未送达”标记的行即待处理项。
+              “已批准”或“已驳回”，卡片上带“通知状态”的行即待处理项。
             </RequestQueueHint>
           ) : undefined
         }
