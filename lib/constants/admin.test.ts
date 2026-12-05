@@ -26,6 +26,8 @@ const BACKEND_AUDIT_ACTIONS = [
   "oauth_login_exchange",
   "badge_enable",
   "badge_disable",
+  // 通知偏好（管理员，/user/notification-settings）。
+  "update_notification_settings",
   "user_purge",
   "oauth_authorize",
   "oauth_token",
@@ -68,6 +70,7 @@ const BACKEND_AUDIT_RESOURCES = [
   "alumni_request",
   "oauth_client_request",
   "badge",
+  "user_notification_setting",
 ];
 
 // 前端字典的键必须与后端审计写入值严格一一对应（缺失或多余都会失败）。

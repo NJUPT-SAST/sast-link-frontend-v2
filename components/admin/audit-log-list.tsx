@@ -126,7 +126,7 @@ export function AuditLogList({ logs }: AuditLogListProps) {
             {log.user_name ? `${log.user_name} (${log.user_id})` : log.user_id ?? "-"}
           </div>
           <div
-            className={cn(ORDER_ACTION, CELL_SPAN_FULL, "admin-cell-label-lg font-medium lg:font-normal")}
+            className={cn(ORDER_ACTION, CELL_SPAN_FULL, "admin-cell-label-lg break-all font-medium lg:min-w-0 lg:font-normal")}
             data-label="操作"
           >
             {AUDIT_ACTION_LABELS[log.action] ?? log.action}

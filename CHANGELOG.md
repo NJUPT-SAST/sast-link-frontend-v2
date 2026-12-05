@@ -44,6 +44,8 @@ The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Fixed
 
+- 审计日志面板：「操作」列对字典外 action 的原始值改为在单元格内换行，不再压到「资源」列；补齐 `update_notification_settings`（更新通知偏好）与资源 `user_notification_setting`（通知偏好）的标签与筛选项；`oauth_client_request_resend_notification` 的标签改为「重发应用申请通知」，与「重发建号通知」等长，单行放得下。
+
 - The audit log labels every action the backend writes. Seven were showing as raw keys with no filter entry: the owner surface's `oauth_client_update` / `oauth_client_rotate_secret` / `oauth_client_delete` (named without the `admin_` prefix on purpose, so a reviewer can tell an owner editing their own client from a console edit), `alumni_request_resend_notification`, `user_purge` (the retention worker's physical purge), and `badge_enable` / `badge_disable`, plus the `badge` resource. The parity test's backend list is hand-maintained like the dictionary, so both being equally stale passed; it now carries the three greps that regenerate it from the backend source.
 
 - The chevron in every `<Select>` no longer sits on top of the last digit (the page-size 「20」 in each list's pagination bar, the filter selects, the forms): the control pads its text with `pr-9` so the absolutely-positioned icon has room, but the class was merged *before* the caller's `className`, and tailwind-merge reads a later `px-*` as overriding an earlier `pr-*` — so the clearance was silently dropped on every caller, all of which pad with `px-*`, ever since the chevron replaced the native arrow. `pr-9` now merges last, and a test pins the ordering.
