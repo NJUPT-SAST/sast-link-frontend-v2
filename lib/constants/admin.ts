@@ -115,6 +115,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   // 徽标共享
   badge_enable: "开启徽标共享",
   badge_disable: "暂停徽标共享",
+  // 通知偏好（管理员，/user/notification-settings；resource 为 user_notification_setting）
+  update_notification_settings: "更新通知偏好",
   // 账号清除（retention worker，user_id / actor_client_id 均为 NULL）
   user_purge: "物理清除注销账号",
   // OAuth 授权流程
@@ -141,7 +143,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   alumni_request_reject: "驳回建号申请",
   alumni_request_resend_notification: "重发建号通知",
   // OAuth 客户端申请工单
-  oauth_client_request_resend_notification: "重发应用申请结果邮件",
+  oauth_client_request_resend_notification: "重发应用申请通知",
   oauth_client_request_submit: "提交应用申请",
   oauth_client_request_claim: "生成应用密钥",
   admin_oauth_client_request_approve: "通过应用申请",
@@ -160,6 +162,7 @@ export const AUDIT_RESOURCE_LABELS: Record<string, string> = {
   oauth: "OAuth",
   alumni_request: "建号申请",
   badge: "徽标",
+  user_notification_setting: "通知偏好",
   oauth_client_request: "应用申请",
 };
 

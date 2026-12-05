@@ -144,6 +144,15 @@ const adminMockAuditLogSeeds: AdminAuditLog[] = [
     detail: { sub_action: "rotate_secret" },
     createdAt: mockTime(40, 15), // 40 天前 15:xx（上个月前）
   }),
+  mockAuditLog({
+    id: 8,
+    user: { id: 2, name: "Admin" },
+    action: "update_notification_settings",
+    resource: "user_notification_setting",
+    resourceId: 2,
+    detail: { ticket_created: true },
+    createdAt: mockTime(1, 11), // 昨天 11:xx
+  }),
 ];
 
 // --- Demo volume ---------------------------------------------------------
