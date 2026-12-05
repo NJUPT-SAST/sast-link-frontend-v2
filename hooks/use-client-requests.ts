@@ -10,6 +10,7 @@ import {
   getAdminOAuthClientRequests,
   getMyOAuthClientRequests,
   rejectAdminOAuthClientRequest,
+  resendAdminOAuthClientRequestNotification,
   submitOAuthClientRequest,
 } from "@/lib/api/client-requests";
 import type { AdminOAuthClientRequestListParams, OAuthClientRequestSubmit } from "@/lib/api/types";
@@ -24,6 +25,9 @@ export function buildAdminClientRequestsKey(params: AdminOAuthClientRequestListP
   if (params.status) search.set("status", params.status);
   search.set("page", String(params.page ?? 1));
   search.set("page_size", String(params.page_size ?? 20));
+  // Part of the key: without it, switching the delivery filter would re-render
+  // the same cached page instead of fetching the other set.
+  if (params.notified !== undefined) search.set("notified", String(params.notified));
   return `admin-oauth-client-requests?${search.toString()}`;
 }
 
@@ -112,8 +116,9 @@ export function useAdminClientRequests(params: AdminOAuthClientRequestListParams
     async (id: number, reason: string) => {
       setBusy(true);
       try {
-        await rejectAdminOAuthClientRequest(id, reason);
+        const response = await rejectAdminOAuthClientRequest(id, reason);
         refresh();
+        return response.data.data;
       } catch (caught) {
         throw refreshIfReviewed(caught, refresh);
       } finally {
@@ -123,7 +128,23 @@ export function useAdminClientRequests(params: AdminOAuthClientRequestListParams
     [refresh],
   );
 
-  return { page: data, isLoading, error, refresh, busy, approve, reject };
+  const resend = useCallback(
+    async (id: number) => {
+      setBusy(true);
+      try {
+        const response = await resendAdminOAuthClientRequestNotification(id);
+        refresh();
+        return response.data.data;
+      } catch (caught) {
+        throw refreshIfReviewed(caught, refresh);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [refresh],
+  );
+
+  return { page: data, isLoading, error, refresh, busy, approve, reject, resend };
 }
 
 /** Someone else ruled on the ticket first: the queue is stale, so it is

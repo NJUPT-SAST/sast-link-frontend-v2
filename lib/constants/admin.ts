@@ -54,6 +54,15 @@ export const SCOPE_LABELS: Record<Scope, string> = {
   "user:write": "自助·写入",
 };
 
+/** The verdict-email delivery filter both ticket queues share. `false` is the
+ *  backlog of reviewed tickets whose email has not landed — pending tickets
+ *  included, which is why each queue pairs it with a hint. */
+export const REQUEST_NOTIFIED_OPTIONS: { value: string; label: string }[] = [
+  { value: "", label: "全部" },
+  { value: "true", label: "已送达" },
+  { value: "false", label: "未送达" },
+];
+
 /** Renders a scope as `raw · label` for admin surfaces (client list, form chips),
  *  so an administrator can always see the exact scope value behind the label. */
 export function formatScope(scope: Scope): string {
@@ -132,6 +141,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   alumni_request_reject: "驳回建号申请",
   alumni_request_resend_notification: "重发建号通知",
   // OAuth 客户端申请工单
+  oauth_client_request_resend_notification: "重发应用申请结果邮件",
   oauth_client_request_submit: "提交应用申请",
   oauth_client_request_claim: "生成应用密钥",
   admin_oauth_client_request_approve: "通过应用申请",

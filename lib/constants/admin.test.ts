@@ -51,6 +51,7 @@ const BACKEND_AUDIT_ACTIONS = [
   "alumni_request_resend_notification",
   // OAuth 客户端申请工单。申请人的两个动作无 admin_ 前缀（与其他 /user 动作一致），
   // approve 伴随一条 admin_oauth_client_create。
+  "oauth_client_request_resend_notification",
   "oauth_client_request_submit",
   "oauth_client_request_claim",
   "admin_oauth_client_request_approve",
