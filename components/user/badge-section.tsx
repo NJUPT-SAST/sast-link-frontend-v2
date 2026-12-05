@@ -224,13 +224,15 @@ export function BadgeSection() {
         <div className="flex w-full shrink-0 flex-col gap-5 sm:w-fit">
           <div className="flex items-center gap-3">
             <Switch
-              size="lg"
+              id="badge-enabled"
               checked={enabled}
               onCheckedChange={handleToggle}
               disabled={busy}
-              aria-label="分享个人徽标"
             />
-            <span className="text-sm text-muted-foreground">
+            <label htmlFor="badge-enabled" className="text-sm font-medium">
+              分享个人徽标
+            </label>
+            <span className="text-sm text-tertiary">
               {enabled ? "已开启，链接分享中" : "已关闭"}
             </span>
           </div>

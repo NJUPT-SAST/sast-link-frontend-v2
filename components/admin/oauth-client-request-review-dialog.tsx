@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import type { OAuthClientRequest } from "@/lib/api/types";
+import type { OAuthClientRequest, OAuthClientRequestVerdict } from "@/lib/api/types";
 import { toApiError } from "@/lib/api/errors";
 import { CODE_REQUEST_REVIEWED, CODE_VALIDATION_FAILED } from "@/lib/api/error-codes";
 import { message } from "@/lib/message";
@@ -22,8 +22,8 @@ interface OAuthClientRequestReviewDialogProps {
   requesterName?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onApprove: (id: number) => Promise<OAuthClientRequest>;
-  onReject: (id: number, reason: string) => Promise<void>;
+  onApprove: (id: number) => Promise<OAuthClientRequestVerdict>;
+  onReject: (id: number, reason: string) => Promise<OAuthClientRequestVerdict | void>;
 }
 
 const MAX_REASON = 500;
@@ -59,7 +59,7 @@ function ReviewSession({ request, requesterName, open, onOpenChange, onApprove, 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const [reason, setReason] = useState("");
-  const [result, setResult] = useState<OAuthClientRequest | null>(null);
+  const [result, setResult] = useState<OAuthClientRequestVerdict | null>(null);
 
   const userScopes = request?.scopes.filter((s) => s.startsWith("user:")) ?? [];
 
@@ -172,6 +172,11 @@ function ReviewSession({ request, requesterName, open, onOpenChange, onApprove, 
                 ? "密钥由申请人自行生成。"
                 : "公开客户端没有密钥。"}
             </div>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {result.notify_enqueued
+                ? "结果邮件已进入发送队列。"
+                : "结果邮件未能入队，请在列表中重发通知。"}
+            </p>
             <DialogFooter>
               <Button onClick={close}>完成</Button>
             </DialogFooter>

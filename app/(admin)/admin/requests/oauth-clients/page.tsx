@@ -5,8 +5,11 @@ import useSWR from "swr";
 
 import type { AdminOAuthClientRequestListParams, OAuthClientRequest } from "@/lib/api/types";
 import { getAdminUsersBatch } from "@/lib/api/admin";
+import { REQUEST_NOTIFIED_OPTIONS } from "@/lib/constants/admin";
 import { useAdminClientRequests } from "@/hooks/use-client-requests";
-import { RequestQueue, type RequestQueueFilterOption } from "@/components/admin/request-queue";
+import { RequestQueue, RequestQueueFilterSelect, RequestQueueHint, type RequestQueueFilterOption } from "@/components/admin/request-queue";
+import { message } from "@/lib/message";
+import { toApiError } from "@/lib/api/errors";
 import { RequestKindSwitch } from "@/components/admin/request-kind-tabs";
 import { OAuthClientRequestList } from "@/components/admin/oauth-client-request-list";
 import { OAuthClientRequestReviewDialog } from "@/components/admin/oauth-client-request-review-dialog";
@@ -41,14 +44,40 @@ function useRequesterNames(requests: OAuthClientRequest[]) {
 
 export default function AdminOAuthClientRequestsPage() {
   const [params, setParams] = useState<AdminOAuthClientRequestListParams>({ page: 1, page_size: 20 });
-  const { page, isLoading, error, refresh, busy, approve, reject } = useAdminClientRequests(params);
+  const { page, isLoading, error, refresh, busy, approve, reject, resend } = useAdminClientRequests(params);
   const [reviewing, setReviewing] = useState<OAuthClientRequest | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [resendingId, setResendingId] = useState<number | null>(null);
   const requests = page?.requests ?? [];
   const requesterNames = useRequesterNames(requests);
 
   const update = (next: Partial<AdminOAuthClientRequestListParams>) =>
     setParams((current) => ({ ...current, page: 1, ...next }));
+
+  // The dialog reads the approval's outcome off its own result view; the
+  // rejection closes it, so its queue caveat is a toast from here.
+  const handleReject = async (id: number, reason: string) => {
+    const verdict = await reject(id, reason);
+    if (verdict) {
+      message[verdict.notify_enqueued ? "success" : "warning"](
+        verdict.notify_enqueued ? "已驳回，结果邮件已进入发送队列" : "已驳回，但结果邮件未能入队，请在列表中重发通知",
+      );
+    }
+  };
+
+  const handleResend = async (request: OAuthClientRequest) => {
+    setResendingId(request.id);
+    try {
+      const result = await resend(request.id);
+      message[result.notify_enqueued ? "success" : "warning"](
+        result.notify_enqueued ? "已重新入队，稍后可刷新查看送达状态" : "未能重新入队，请稍后重试；持续失败请手动联系申请人",
+      );
+    } catch (caught) {
+      message.error(toApiError(caught).message);
+    } finally {
+      setResendingId(null);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -60,6 +89,23 @@ export default function AdminOAuthClientRequestsPage() {
           options: STATUS_OPTIONS,
           onChange: (value) => update({ status: (value || undefined) as AdminOAuthClientRequestListParams["status"] }),
         }}
+        hint={
+          params.notified === false && params.status === undefined ? (
+            <RequestQueueHint>
+              “未送达”也包含尚未审核的申请。要只看待补发的，请把状态选为
+              “已批准”或“已驳回”，卡片上带“通知状态”的行即待处理项。
+            </RequestQueueHint>
+          ) : undefined
+        }
+        extraFilters={
+          <RequestQueueFilterSelect
+            id="notified"
+            label="通知送达"
+            value={params.notified === undefined ? "" : String(params.notified)}
+            options={REQUEST_NOTIFIED_OPTIONS}
+            onChange={(value) => update({ notified: value === "" ? undefined : value === "true" })}
+          />
+        }
         isLoading={isLoading}
         error={error}
         onRetry={refresh}
@@ -73,7 +119,7 @@ export default function AdminOAuthClientRequestsPage() {
             open={reviewOpen}
             onOpenChange={setReviewOpen}
             onApprove={approve}
-            onReject={reject}
+            onReject={handleReject}
           />
         }
       >
@@ -85,6 +131,8 @@ export default function AdminOAuthClientRequestsPage() {
             setReviewing(request);
             setReviewOpen(true);
           }}
+          onResend={(request) => void handleResend(request)}
+          resendingId={resendingId}
         />
       </RequestQueue>
     </div>

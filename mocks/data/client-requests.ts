@@ -60,6 +60,10 @@ const request = (over: Partial<OAuthClientRequest> & Pick<OAuthClientRequest, "i
   client_id: null,
   secret_pending: false,
   reviewed_at: null,
+  // Verdict-email delivery state: zero attempts and no timestamp until a review
+  // queues one. The reviewed seeds below vary it so the queue shows each shape.
+  notify_attempts: 0,
+  notified_at: null,
   created_at: now,
   updated_at: now,
   ...over,
@@ -86,6 +90,7 @@ export const mockClientRequests: OAuthClientRequest[] = [
     client_id: "d2b9e4f7a6c14e3f9a8b0d5e",
     secret_pending: true,
     reviewed_at: now,
+    notified_at: now,
   }),
   request({
     id: 3,
@@ -96,6 +101,8 @@ export const mockClientRequests: OAuthClientRequest[] = [
     status: "rejected",
     reject_reason: "回调地址请使用 https",
     reviewed_at: now,
+    // Tried once, never confirmed: the shape the console offers a resend for.
+    notify_attempts: 1,
   }),
   {
     ...request({

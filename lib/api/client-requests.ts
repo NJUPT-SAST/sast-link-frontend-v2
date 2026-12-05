@@ -6,6 +6,8 @@ import type {
   OAuthClientRequestClaimData,
   OAuthClientRequestListData,
   OAuthClientRequestPageData,
+  OAuthClientRequestVerdict,
+  NotifyResult,
   OAuthClientRequestSubmit,
 } from "@/lib/api/types";
 
@@ -34,11 +36,18 @@ export function getAdminOAuthClientRequests(params?: AdminOAuthClientRequestList
 }
 
 export function approveAdminOAuthClientRequest(id: number) {
-  return apiClient.post<ApiEnvelope<OAuthClientRequest>>(`/admin/oauth-client-requests/${id}/approve`, {});
+  return apiClient.post<ApiEnvelope<OAuthClientRequestVerdict>>(`/admin/oauth-client-requests/${id}/approve`, {});
 }
 
 export function rejectAdminOAuthClientRequest(id: number, rejectReason: string) {
-  return apiClient.post<ApiEnvelope<OAuthClientRequest>>(`/admin/oauth-client-requests/${id}/reject`, {
+  return apiClient.post<ApiEnvelope<OAuthClientRequestVerdict>>(`/admin/oauth-client-requests/${id}/reject`, {
     reject_reason: rejectReason,
   });
+}
+
+/** POST /admin/oauth-client-requests/:id/resend-notification — re-queues the
+ *  verdict email. Allowed even when notified_at is already set; a request still
+ *  pending answers 42200, since there is no verdict to announce. */
+export function resendAdminOAuthClientRequestNotification(id: number) {
+  return apiClient.post<ApiEnvelope<NotifyResult>>(`/admin/oauth-client-requests/${id}/resend-notification`, {});
 }
