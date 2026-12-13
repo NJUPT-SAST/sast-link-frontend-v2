@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "./confirm-dialog";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -80,11 +80,18 @@ function toFormValues(user: UserProfileData): AdminUpdateUserFormValues {
     personal_email: "",
     role: user.role,
     state: user.state,
-    // Backend PR #100: echoed like role/state — "" when unassigned. An
-    // untouched submit re-sends the same value (no-op); picking 未分配 on an
-    // assigned member sends "" which clears to NULL.
     department: user.profile?.department ?? "",
   };
+}
+
+const validateChanges = zodResolver(adminUpdateUserSchema);
+
+function changedFields(values: AdminUpdateUserFormValues, defaults: AdminUpdateUserFormValues) {
+  return Object.fromEntries(
+    (Object.keys(defaults) as (keyof AdminUpdateUserFormValues)[])
+      .filter((key) => values[key] !== defaults[key])
+      .map((key) => [key, values[key]]),
+  );
 }
 
 function toRequest(
@@ -147,16 +154,18 @@ function UserEditor({
   const router = useRouter();
   const [discardOpen, setDiscardOpen] = useState(false);
   const departmentOptions = useDepartmentOptions();
+  const defaults = useRef(toFormValues(user));
   const form = useForm<AdminUpdateUserFormValues>({
-    resolver: zodResolver(adminUpdateUserSchema),
+    resolver: (values, context, options) =>
+      validateChanges(changedFields(values, defaults.current), context, options),
     defaultValues: toFormValues(user),
   });
 
   useEffect(() => {
-    const defaults = toFormValues(user);
+    defaults.current = toFormValues(user);
     const draft = useAdminUserDraftStore.getState().getDraft(viewerId, user.id);
-    form.reset(defaults);
-    if (draft) form.reset({ ...defaults, ...draft }, { keepDefaultValues: true });
+    form.reset(defaults.current);
+    if (draft) form.reset({ ...defaults.current, ...draft }, { keepDefaultValues: true });
   }, [user, viewerId, form]);
 
   useEffect(() => {
@@ -178,21 +187,23 @@ function UserEditor({
     else router.replace(cancelFallback);
   };
   const preserveDraft = () => {
-    const values = form.getValues();
-    const defaults = toFormValues(user);
-    const draft = Object.fromEntries(
-      (Object.keys(defaults) as (keyof AdminUpdateUserFormValues)[])
-        .filter((key) => values[key] !== defaults[key])
-        .map((key) => [key, values[key]]),
-    );
+    const draft = changedFields(form.getValues(), defaults.current);
     useAdminUserDraftStore.getState().setDraft(viewerId, user.id, draft);
   };
 
   const handleValid = async (values: AdminUpdateUserFormValues) => {
     try {
-      await onSubmit(toRequest(values, viewerRole));
+      const request = toRequest(values, viewerRole);
+      if (!Object.keys(request).length) return;
+      if (request.personal_email && !request.login_email &&
+          request.personal_email.toLowerCase() === defaults.current.login_email?.toLowerCase()) {
+        form.setError("personal_email", { message: "个人邮箱不能与登录邮箱相同" });
+        return;
+      }
+      await onSubmit(request);
       clearDraft();
-      form.reset(values);
+      defaults.current = { ...defaults.current, ...values, personal_email: "" };
+      form.reset(defaults.current);
     } catch (error) {
       // Server-side failures (e.g. a login_email already bound to another
       // account) render in the form's root <FormError /> instead of a toast,
@@ -230,11 +241,10 @@ function UserEditor({
     scrollToFirstError(form.formState.errors, FIELD_ORDER);
   };
 
-  const submit = form.handleSubmit(handleValid, handleInvalid);
 
   return (
     <Form {...form}>
-      <form onSubmit={submit} onChange={preserveDraft} className="flex max-w-[640px] flex-col gap-6">
+      <form noValidate onSubmit={(event) => form.handleSubmit(handleValid, handleInvalid)(event)} onChange={preserveDraft} className="flex max-w-[640px] flex-col gap-6">
         {form.formState.isDirty && (
           <p role="status" className="text-sm text-muted-foreground">
             有未保存的修改，离开页面后可返回继续编辑。刷新或关闭页面会丢失草稿。
@@ -476,7 +486,7 @@ function UserEditor({
         <FormError message={form.formState.errors.root?.message} />
 
         <div className="flex gap-3">
-          <Button type="submit" disabled={loading}>
+          <Button type="submit" disabled={loading || !form.formState.isDirty}>
             {loading ? <DotLoading /> : "保存修改"}
           </Button>
           <Button

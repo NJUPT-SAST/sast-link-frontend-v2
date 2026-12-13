@@ -145,15 +145,12 @@ describe("UserEditForm", () => {
     expect(request.personal_email).toBe("alumni@gmail.com");
   });
 
-  // A blank bind is withheld entirely — sending "" would be a bind request of
-  // nothing, and the backend has no such concept.
-  it("omits personal_email when left blank", async () => {
+  it("rejects clearing an existing phone number", async () => {
     const { onSubmit } = setup();
+    fireEvent.change(screen.getByDisplayValue("13800000001"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "保存修改" }));
-
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-    const request = onSubmit.mock.calls[0][0] as AdminUpdateUserRequest;
-    expect(request.personal_email).toBeUndefined();
+    expect(await screen.findByText("手机号不可为空")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("withholds the deleted option from the state select", () => {
@@ -181,26 +178,25 @@ describe("UserEditForm", () => {
   });
 });
 describe("UserEditForm department (backend PR #100)", () => {
-  it("echoes the assigned department and re-sends it untouched on save", async () => {
-    const { onSubmit } = setup({
-      user: makeUser({ profile: { department: "media" } }),
-    });
-    const select = screen.getByLabelText("部门") as HTMLSelectElement;
-    expect(select.value).toBe("media");
-
-    fireEvent.click(screen.getByRole("button", { name: "保存修改" }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    expect(onSubmit.mock.calls[0][0].department).toBe("media");
+  it("disables saving unchanged or reverted values", () => {
+    setup({ user: makeUser({ profile: { department: "media" } }) });
+    const save = screen.getByRole("button", { name: "保存修改" });
+    expect(save).toBeDisabled();
+    const select = screen.getByLabelText("部门");
+    fireEvent.change(select, { target: { value: "" } });
+    expect(save).toBeEnabled();
+    fireEvent.change(select, { target: { value: "media" } });
+    expect(save).toBeDisabled();
   });
 
-  it("defaults an unassigned member to 未分配 and submits the empty string", async () => {
-    const { onSubmit } = setup();
-    const select = screen.getByLabelText("部门") as HTMLSelectElement;
-    expect(select.value).toBe("");
-
+  it("updates only the department on an incomplete profile", async () => {
+    const { onSubmit } = setup({
+      user: makeUser({ phone_number: "", qq_number: "", student_id: "", profile_needs_completion: true }),
+    });
+    fireEvent.change(screen.getByLabelText("部门"), { target: { value: "media" } });
     fireEvent.click(screen.getByRole("button", { name: "保存修改" }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    expect(onSubmit.mock.calls[0][0].department).toBe("");
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ department: "media" }));
+    expect(screen.getByDisplayValue("张三")).toBeInTheDocument();
   });
 
   it("sends the picked department", async () => {
