@@ -34,17 +34,6 @@ describe("RegisterEmailForm", () => {
     expect(screen.queryByText("去登录")).not.toBeInTheDocument();
   });
 
-  it("clears the code and unlocks the address when editing a sent email", async () => {
-    render(<RegisterEmailForm defaultEmail="b23000001@njupt.edu.cn" onVerified={jest.fn()} />);
-    await userEvent.click(screen.getByRole("button", { name: "获取验证码" }));
-    await userEvent.type(screen.getByPlaceholderText("6 位验证码"), "123456");
-    await userEvent.click(screen.getByRole("button", { name: "修改邮箱" }));
-    expect(screen.getByLabelText("邮箱")).toBeEnabled();
-    expect(screen.getByPlaceholderText("6 位验证码")).toHaveValue("");
-    expect(screen.getByRole("button", { name: "获取验证码" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "继续" })).toBeDisabled();
-  });
-
   it("prefills the domain capsule from an @sast.fun default email", () => {
     render(<RegisterEmailForm defaultEmail="alice@sast.fun" onVerified={jest.fn()} />);
     expect(screen.getByRole("button", { name: "选择邮箱域名" })).toHaveTextContent(
@@ -111,6 +100,7 @@ describe("RegisterEmailForm", () => {
 
     expect(screen.getByLabelText("邮箱")).toBeDisabled();
     expect(screen.getByRole("button", { name: "选择邮箱域名" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "修改邮箱" })).not.toBeInTheDocument();
   });
 
   it("ignores a foreign default email instead of prefilling an error state", () => {

@@ -78,13 +78,6 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
     if (account && account.domain !== "其他邮箱" && !defaultEmail) form.reset({ account, code: "" });
   }, [defaultEmail, form]);
 
-  const editEmail = () => {
-    setSent(false);
-    setCountdownActive(false);
-    form.resetField("code");
-    form.clearErrors("account");
-  };
-
   useEffect(() => {
     if (!countdownActive) return;
     timerRef.current = setInterval(() => {
@@ -142,7 +135,6 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
     } catch (error) {
       const apiError = toApiError(error);
       if (apiError.code === CODE_EMAIL_ALREADY_REGISTERED) {
-        editEmail();
         setRegisteredEmail(buildLoginEmail());
         form.setError("account", { message: "该邮箱已注册" });
       } else {
@@ -155,7 +147,7 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
   };
 
   const onVerify = async ({ code }: RegisterVerifyFormValues) => {
-    if (!sent || sendingRef.current || verifyingRef.current) return;
+    if (!sent || registeredEmail || sendingRef.current || verifyingRef.current) return;
     verifyingRef.current = true;
     setVerifying(true);
     const loginEmail = buildLoginEmail();
@@ -221,11 +213,6 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
                   {registeredEmail && (
                     <ExistingAccountActions email={registeredEmail} />
                   )}
-                  {sent && (
-                    <button type="button" className="w-fit text-sm text-link hover:underline" disabled={sending || verifying} onClick={editEmail}>
-                      修改邮箱
-                    </button>
-                  )}
                 </FormItem>
               );
             }}
@@ -263,7 +250,7 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
             }
           />
 
-          <Button type="submit" disabled={verifying || sending || !sent} className="mt-2 w-full">
+          <Button type="submit" disabled={verifying || sending || !sent || !!registeredEmail} className="mt-2 w-full">
             {verifying ? <DotLoading /> : "继续"}
           </Button>
         </form>
