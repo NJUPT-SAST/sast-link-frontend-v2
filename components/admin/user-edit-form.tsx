@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { ConfirmDialog } from "./confirm-dialog";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -144,6 +145,7 @@ function UserEditor({
   viewerId,
 }: UserEditFormProps & { viewerId: number }) {
   const router = useRouter();
+  const [discardOpen, setDiscardOpen] = useState(false);
   const departmentOptions = useDepartmentOptions();
   const form = useForm<AdminUpdateUserFormValues>({
     resolver: zodResolver(adminUpdateUserSchema),
@@ -168,6 +170,13 @@ function UserEditor({
   }, [form.formState.isDirty]);
 
   const clearDraft = () => useAdminUserDraftStore.getState().setDraft(viewerId, user.id, null);
+  const discardAndLeave = () => {
+    setDiscardOpen(false);
+    clearDraft();
+    form.reset(toFormValues(user));
+    if (window.history.length > 1) router.back();
+    else router.replace(cancelFallback);
+  };
   const preserveDraft = () => {
     const values = form.getValues();
     const defaults = toFormValues(user);
@@ -474,13 +483,8 @@ function UserEditor({
             type="button"
             variant="outline"
             onClick={() => {
-              if (form.formState.isDirty && !window.confirm("确定放弃未保存的修改吗？")) return;
-              clearDraft();
-              form.reset(toFormValues(user));
-              // Direct visits have no history to go back to; fall back to the list
-              // instead of leaving the site.
-              if (window.history.length > 1) router.back();
-              else router.replace(cancelFallback);
+              if (form.formState.isDirty) setDiscardOpen(true);
+              else discardAndLeave();
             }}
             disabled={loading}
           >
@@ -488,6 +492,15 @@ function UserEditor({
           </Button>
         </div>
       </form>
+      <ConfirmDialog
+        open={discardOpen}
+        onOpenChange={setDiscardOpen}
+        title="放弃未保存的修改？"
+        description="离开后将丢失本次修改和草稿。"
+        confirmLabel="放弃修改"
+        confirmVariant="destructive"
+        onConfirm={discardAndLeave}
+      />
     </Form>
   );
 }
