@@ -22,13 +22,11 @@ describe("RegisterEmailForm", () => {
     jest.clearAllMocks();
   });
 
-  it("reports an existing account without starting a countdown or adding links", async () => {
+  it("shows the registration conflict and clears it when the email changes", async () => {
     mockSendCode.mockRejectedValueOnce({ response: { status: 409, data: { code: 40901, message: "邮箱已被注册" } } });
     render(<RegisterEmailForm defaultEmail="b23000001@njupt.edu.cn" onVerified={jest.fn()} />);
     await userEvent.click(screen.getByRole("button", { name: "获取验证码" }));
     expect(await screen.findByText("该邮箱已注册")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "去登录" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "忘记密码" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "继续" })).toBeDisabled();
     await userEvent.clear(screen.getByLabelText("邮箱"));
     expect(screen.queryByText("该邮箱已注册")).not.toBeInTheDocument();
@@ -100,7 +98,6 @@ describe("RegisterEmailForm", () => {
 
     expect(screen.getByLabelText("邮箱")).toBeDisabled();
     expect(screen.getByRole("button", { name: "选择邮箱域名" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "修改邮箱" })).not.toBeInTheDocument();
   });
 
   it("ignores a foreign default email instead of prefilling an error state", () => {

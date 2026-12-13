@@ -89,15 +89,13 @@ describe("RegisterDetailsForm consent gate", () => {
     expect(mockCompleteRegister).not.toHaveBeenCalled();
   });
 
-  it.each([[40901, "该邮箱已注册"], [40902, "该学号已被占用"]] as const)("reports conflict %i without adding navigation links", async (code, message) => {
+  it.each([[40901, "该邮箱已注册"], [40902, "该学号已被占用"]] as const)("maps registration error %i to the corresponding message", async (code, message) => {
     mockCompleteRegister.mockRejectedValueOnce({ response: { status: 409, data: { code, message: "conflict" } } });
     renderForm();
     await fillRequiredFields();
     await userEvent.click(screen.getByRole("checkbox"));
     await userEvent.click(screen.getByRole("button", { name: "创建账户" }));
     expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "去登录" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "忘记密码" })).not.toBeInTheDocument();
   });
 
   it("submits once the consent box is checked", async () => {

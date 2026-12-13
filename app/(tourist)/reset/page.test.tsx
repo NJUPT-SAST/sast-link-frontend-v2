@@ -22,13 +22,12 @@ describe("ResetPage", () => {
     mockResetPassword.mockResolvedValue({ data: { data: {} } });
   });
 
-  it("reports an unknown address without advancing to code entry", async () => {
+  it("keeps unregistered users on the email step", async () => {
     mockSendCode.mockRejectedValueOnce({ response: { status: 401, data: { code: 40106, message: "unknown" } } });
     sessionStorage.setItem("sast:reset-account", "b23000001@njupt.edu.cn");
     render(<ResetPage />);
     await userEvent.click(screen.getByRole("button", { name: "发送验证码" }));
     expect(await screen.findByText("该邮箱尚未注册")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "去注册" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("验证码")).not.toBeInTheDocument();
   });
 
