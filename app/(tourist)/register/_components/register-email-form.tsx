@@ -9,7 +9,6 @@ import { registerSendCode, registerVerifyCode } from "@/lib/api/auth";
 import { toApiError } from "@/lib/api/errors";
 import { CODE_EMAIL_ALREADY_REGISTERED, CODE_VERIFICATION_EXPIRED } from "@/lib/api/error-codes";
 import { forLogin, takePrefill } from "@/lib/auth/account-handoff";
-import { ExistingAccountActions } from "@/app/(tourist)/_components/account-actions";
 import {
   type RegisterVerifyFormValues,
   registerVerifyFormSchema,
@@ -30,7 +29,7 @@ const COUNTDOWN_SECONDS = 60;
 
 export default function RegisterEmailForm({ defaultEmail = "", onVerified }: RegisterEmailFormProps) {
   const [sent, setSent] = useState(false);
-  const [registeredEmail, setRegisteredEmail] = useState("");
+  const [alreadyRegistered, setAlreadyRegistered] = useState(false);
   // The alumni channel needs a solvable Turnstile challenge; without one the
   // backend refuses every submission, so linking to a form that cannot succeed
   // would only strand the applicant. Hide the entry point in that case.
@@ -123,7 +122,7 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
       return;
     }
     form.clearErrors("account");
-    setRegisteredEmail("");
+    setAlreadyRegistered(false);
 
     sendingRef.current = true;
     setSending(true);
@@ -135,7 +134,7 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
     } catch (error) {
       const apiError = toApiError(error);
       if (apiError.code === CODE_EMAIL_ALREADY_REGISTERED) {
-        setRegisteredEmail(buildLoginEmail());
+        setAlreadyRegistered(true);
         form.setError("account", { message: "该邮箱已注册" });
       } else {
         form.setError("account", { message: apiError.message });
@@ -147,7 +146,7 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
   };
 
   const onVerify = async ({ code }: RegisterVerifyFormValues) => {
-    if (!sent || registeredEmail || sendingRef.current || verifyingRef.current) return;
+    if (!sent || alreadyRegistered || sendingRef.current || verifyingRef.current) return;
     verifyingRef.current = true;
     setVerifying(true);
     const loginEmail = buildLoginEmail();
@@ -189,7 +188,7 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
                     value={field.value}
                     onChange={(value) => {
                       form.clearErrors("account");
-                      setRegisteredEmail("");
+                      setAlreadyRegistered(false);
                       field.onChange(value);
                     }}
                     label="邮箱"
@@ -210,9 +209,6 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
                       if (!sent) void handleSendCode();
                     }}
                   />
-                  {registeredEmail && (
-                    <ExistingAccountActions email={registeredEmail} />
-                  )}
                 </FormItem>
               );
             }}
@@ -250,7 +246,7 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
             }
           />
 
-          <Button type="submit" disabled={verifying || sending || !sent || !!registeredEmail} className="mt-2 w-full">
+          <Button type="submit" disabled={verifying || sending || !sent || alreadyRegistered} className="mt-2 w-full">
             {verifying ? <DotLoading /> : "继续"}
           </Button>
         </form>

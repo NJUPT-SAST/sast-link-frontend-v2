@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 import { passwordLogin } from "@/lib/api/auth";
-import { RegisterAction } from "@/app/(tourist)/_components/account-actions";
 import { CODE_PASSWORD_INVALID, CODE_UNKNOWN_IDENTIFIER } from "@/lib/api/error-codes";
 import { toApiError } from "@/lib/api/errors";
 import { clearAccountDataCache } from "@/lib/api/session-keys";
@@ -95,7 +94,7 @@ export default function LoginPasswordForm({ loginEmail, onBack }: LoginPasswordF
       if (apiError.code === CODE_PASSWORD_INVALID) {
         form.setError("password", { message: "密码错误" });
       } else if (apiError.code === CODE_UNKNOWN_IDENTIFIER) {
-        form.setError("root", { type: "unregistered", message: "该邮箱尚未注册" });
+        form.setError("root", { message: "该邮箱尚未注册" });
       } else {
         form.setError("root", { message: apiError.message });
       }
@@ -151,7 +150,6 @@ export default function LoginPasswordForm({ loginEmail, onBack }: LoginPasswordF
             )}
           />
           <FormError message={form.formState.errors.root?.message} />
-          {form.formState.errors.root?.type === "unregistered" && <RegisterAction email={loginEmail} />}
           <div className="mt-2 flex flex-col gap-3">
             <Button type="submit" disabled={loading} className="w-full">
               {loading ? <DotLoading /> : "登录 SAST Link"}

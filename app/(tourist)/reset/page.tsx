@@ -10,7 +10,6 @@ import { forgotPasswordSendCode, resetPassword } from "@/lib/api/auth";
 import { toApiError } from "@/lib/api/errors";
 import { CODE_UNKNOWN_IDENTIFIER, CODE_VERIFICATION_EXPIRED } from "@/lib/api/error-codes";
 import { forLogin } from "@/lib/auth/account-handoff";
-import { RegisterAction } from "@/app/(tourist)/_components/account-actions";
 import {
   resetEmailSchema,
   resetPasswordFormSchema,
@@ -115,7 +114,7 @@ function ResetFlow() {
     } catch (error) {
       const apiError = toApiError(error);
       form.setError("root", apiError.code === CODE_UNKNOWN_IDENTIFIER
-        ? { type: "unregistered", message: "该邮箱尚未注册" }
+        ? { message: "该邮箱尚未注册" }
         : { message: apiError.message });
     } finally {
       setSending(false);
@@ -169,8 +168,8 @@ function ResetFlow() {
               </Button>
               <FormError message={form.formState.errors.root?.message} />
             </form>
-            <p className="mt-7 flex justify-center gap-4 text-sm text-muted-foreground">
-              {form.formState.errors.root?.type === "unregistered" && <RegisterAction email={loginEmail} />}
+            <p className="mt-7 text-center text-sm text-muted-foreground">
+              想起来了？
               <Link href="/login" onClick={() => forLogin(loginEmail)} className="text-link hover:underline">返回登录</Link>
             </p>
           </>
