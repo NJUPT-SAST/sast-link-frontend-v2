@@ -12,6 +12,7 @@ import {
   loginAccountFormSchema,
 } from "@/lib/validations/auth";
 import { safeLocalStorage } from "@/lib/safe-local-storage";
+import { forRegistration, takePrefill } from "@/lib/auth/account-handoff";
 import { safeSessionStorage } from "@/lib/safe-session-storage";
 import { LoginAccountField } from "./login-account-field";
 import { Button } from "@/components/ui/button";
@@ -63,6 +64,7 @@ interface LoginAccountFormProps {
 
 export default function LoginAccountForm({ onNext, resetNotice }: LoginAccountFormProps) {
   const accountInput = useRef<HTMLInputElement>(null);
+  const restored = useRef(false);
   const [loading, setLoading] = useState(false);
   const form = useForm<LoginAccountFormValues>({
     resolver: zodResolver(loginAccountFormSchema),
@@ -75,7 +77,9 @@ export default function LoginAccountForm({ onNext, resetNotice }: LoginAccountFo
   // localStorage during render would desync the server HTML from the client
   // (the store does not exist server-side), which hydrates as a mismatch.
   useEffect(() => {
-    const remembered = readRememberedAccount();
+    if (restored.current) return;
+    restored.current = true;
+    const remembered = takePrefill("login") ?? readRememberedAccount();
     if (remembered) {
       form.reset({ account: remembered });
     }
@@ -180,7 +184,10 @@ export default function LoginAccountForm({ onNext, resetNotice }: LoginAccountFo
       <OtherLoginList list={oauthList} />
       <p className="mt-7 text-center text-sm text-muted-foreground">
         没有账号？
-        <Link href="/register" className="text-link text-lg hover:underline">注册</Link>
+        <Link href="/register" onClick={() => {
+          const { localPart, domain } = form.getValues("account");
+          forRegistration(domain.startsWith("@") ? localPart.trim() + domain : localPart);
+        }} className="text-link text-lg hover:underline">注册</Link>
       </p>
     </PageTransition>
   );

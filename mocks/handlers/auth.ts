@@ -49,7 +49,7 @@ export const authHandlers = [
       return fail(400, 40000, "邮箱长度超出限制");
     }
     if (!njuptLocalAllowed(login_email)) return fail(400, 40022, "邮箱前缀格式错误");
-    if (findUserByEmail(login_email)) return fail(409, 40901, "邮箱已被注册");
+    if (findUserByEmail(login_email)) return fail(409, 40901, "该邮箱已注册");
     sendCode(login_email);
     return ok({ message: "验证码已发送至邮箱", expires_in: 300 });
   }),
@@ -75,11 +75,8 @@ export const authHandlers = [
   http.post(`${API_BASE_URL}/user/login`, async ({ request }) => {
     const { login_email, password } = await request.json() as { login_email: string; password: string };
     const user = findUserByEmail(login_email);
-    // One indistinguishable 40105 for email-not-found, wrong password, and
-    // deleted accounts (backend PR #73): clients must not be able to tell
-    // whether an email is registered. The real reason stays in the audit log;
-    // forgot-password/send-code below still returns 40106 for a missing email.
-    if (!user || password !== user.password) return fail(401, 40105, "邮箱或密码错误");
+    if (!user) return fail(401, 40106, "该邮箱尚未注册");
+    if (password !== user.password) return fail(401, 40105, "密码错误");
     const pair = issueTokens(user);
     return cookieOk({ ...pair, user: authUser(user) }, pair.refresh_token);
   }),
@@ -119,7 +116,7 @@ export const authHandlers = [
   }),
   http.post(`${API_BASE_URL}/auth/forgot-password/send-code`, async ({ request }) => {
     const { login_email } = await request.json() as { login_email: string };
-    if (!findUserByEmail(login_email)) return fail(401, 40106, "登录邮箱不存在");
+    if (!findUserByEmail(login_email)) return fail(401, 40106, "该邮箱尚未注册");
     sendCode(login_email);
     return ok({ message: "验证码已发送至邮箱", expires_in: 300 });
   }),

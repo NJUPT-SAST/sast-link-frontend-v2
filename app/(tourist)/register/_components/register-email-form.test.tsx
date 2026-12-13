@@ -9,14 +9,6 @@ jest.mock("@/lib/api/auth", () => ({
   registerVerifyCode: jest.fn(),
 }));
 
-jest.mock(
-  "next/link",
-  () =>
-    function Link({ children }: { children: React.ReactNode }) {
-      return <>{children}</>;
-    },
-);
-
 // Default to a solvable challenge so the pre-existing cases see the form as-is;
 // the alumni-entry block below overrides it per case.
 jest.mock("@/hooks/use-turnstile", () => ({
@@ -28,6 +20,29 @@ const mockSendCode = registerSendCode as jest.MockedFunction<typeof registerSend
 describe("RegisterEmailForm", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("offers login and reset without starting a countdown for an existing account", async () => {
+    mockSendCode.mockRejectedValueOnce({ response: { status: 409, data: { code: 40901, message: "邮箱已被注册" } } });
+    render(<RegisterEmailForm defaultEmail="b23000001@njupt.edu.cn" onVerified={jest.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "获取验证码" }));
+    expect(await screen.findByText("该邮箱已注册")).toBeInTheDocument();
+    expect(screen.getByText("去登录")).toBeInTheDocument();
+    expect(screen.getByText("忘记密码")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "继续" })).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText("邮箱"));
+    expect(screen.queryByText("去登录")).not.toBeInTheDocument();
+  });
+
+  it("clears the code and unlocks the address when editing a sent email", async () => {
+    render(<RegisterEmailForm defaultEmail="b23000001@njupt.edu.cn" onVerified={jest.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "获取验证码" }));
+    await userEvent.type(screen.getByPlaceholderText("6 位验证码"), "123456");
+    await userEvent.click(screen.getByRole("button", { name: "修改邮箱" }));
+    expect(screen.getByLabelText("邮箱")).toBeEnabled();
+    expect(screen.getByPlaceholderText("6 位验证码")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "获取验证码" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "继续" })).toBeDisabled();
   });
 
   it("prefills the domain capsule from an @sast.fun default email", () => {

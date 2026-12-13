@@ -40,6 +40,15 @@ describe("LoginPasswordForm", () => {
     expect(sessionStorage.getItem("sast:reset-account")).toBe("alice@njupt.edu.cn");
   });
 
+  it("links to registration for an unknown identifier", async () => {
+    (passwordLogin as jest.Mock).mockRejectedValueOnce({ response: { status: 401, data: { code: 40106, message: "unknown" } } });
+    render(<LoginPasswordForm loginEmail="b23000001@njupt.edu.cn" onBack={jest.fn()} />);
+    await userEvent.type(screen.getByLabelText("密码"), "WrongPass123");
+    await userEvent.click(screen.getByRole("button", { name: "登录 SAST Link" }));
+    expect(await screen.findByText("该邮箱尚未注册")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "去注册" })).toHaveAttribute("href", "/register");
+  });
+
   it("maps code 40105 to the password field", async () => {
     (passwordLogin as jest.Mock).mockRejectedValueOnce({
       response: { status: 401, data: { code: 40105, message: "密码错误" } },

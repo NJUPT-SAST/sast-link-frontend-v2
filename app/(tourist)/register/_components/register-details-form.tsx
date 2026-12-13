@@ -9,6 +9,8 @@ import { ArrowLeft } from "lucide-react";
 
 import { completeRegister } from "@/lib/api/auth";
 import { toApiError } from "@/lib/api/errors";
+import { CODE_EMAIL_ALREADY_REGISTERED, CODE_STUDENT_ID_OCCUPIED } from "@/lib/api/error-codes";
+import { ExistingAccountActions } from "@/app/(tourist)/_components/account-actions";
 import { updateUserProfile } from "@/lib/api/user";
 import { message } from "@/lib/message";
 import { COLLEGES, type RegisterRequest } from "@/lib/api/types";
@@ -170,7 +172,14 @@ export default function RegisterDetailsForm({
       router.replace(postAuthDestination(data, "/home"));
     } catch (error) {
       const apiError = toApiError(error);
-      form.setError("root", { message: apiError.message });
+      if (apiError.code === CODE_EMAIL_ALREADY_REGISTERED || apiError.code === CODE_STUDENT_ID_OCCUPIED) {
+        form.setError("root", {
+          type: "registered",
+          message: apiError.code === CODE_STUDENT_ID_OCCUPIED ? "该学号已被占用" : "该邮箱已注册",
+        });
+      } else {
+        form.setError("root", { message: apiError.message });
+      }
       setTicketInvalid(apiError.code === 40103);
     } finally {
       setLoading(false);
@@ -389,6 +398,7 @@ export default function RegisterDetailsForm({
           />
 
           <FormError message={form.formState.errors.root?.message} />
+          {form.formState.errors.root?.type === "registered" && <ExistingAccountActions email={loginEmail} />}
 
           <FormField
             control={form.control}

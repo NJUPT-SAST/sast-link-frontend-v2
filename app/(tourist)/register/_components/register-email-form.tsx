@@ -7,6 +7,9 @@ import Link from "next/link";
 
 import { registerSendCode, registerVerifyCode } from "@/lib/api/auth";
 import { toApiError } from "@/lib/api/errors";
+import { CODE_EMAIL_ALREADY_REGISTERED, CODE_VERIFICATION_EXPIRED } from "@/lib/api/error-codes";
+import { forLogin, takePrefill } from "@/lib/auth/account-handoff";
+import { ExistingAccountActions } from "@/app/(tourist)/_components/account-actions";
 import {
   type RegisterVerifyFormValues,
   registerVerifyFormSchema,
@@ -27,6 +30,7 @@ const COUNTDOWN_SECONDS = 60;
 
 export default function RegisterEmailForm({ defaultEmail = "", onVerified }: RegisterEmailFormProps) {
   const [sent, setSent] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState("");
   // The alumni channel needs a solvable Turnstile challenge; without one the
   // backend refuses every submission, so linking to a form that cannot succeed
   // would only strand the applicant. Hide the entry point in that case.
@@ -70,6 +74,18 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
   });
 
   useEffect(() => {
+    const account = takePrefill("register");
+    if (account && account.domain !== "其他邮箱" && !defaultEmail) form.reset({ account, code: "" });
+  }, [defaultEmail, form]);
+
+  const editEmail = () => {
+    setSent(false);
+    setCountdownActive(false);
+    form.resetField("code");
+    form.clearErrors("account");
+  };
+
+  useEffect(() => {
     if (!countdownActive) return;
     timerRef.current = setInterval(() => {
       setCountdown((prev) => {
@@ -100,7 +116,7 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
   };
 
   const handleSendCode = async () => {
-    if (sendingRef.current) return;
+    if (sendingRef.current || verifyingRef.current) return;
     // Validate the account manually and setError at the nested path: RHF's
     // trigger() silently drops object-field errors that carry no top-level
     // message (a Controller-registered "account" owns only `_f` in the field
@@ -114,6 +130,7 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
       return;
     }
     form.clearErrors("account");
+    setRegisteredEmail("");
 
     sendingRef.current = true;
     setSending(true);
@@ -121,9 +138,16 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
       await registerSendCode(buildLoginEmail());
       setSent(true);
       startCountdown();
-      form.clearErrors("code");
+      form.resetField("code");
     } catch (error) {
-      form.setError("account", { message: toApiError(error).message });
+      const apiError = toApiError(error);
+      if (apiError.code === CODE_EMAIL_ALREADY_REGISTERED) {
+        editEmail();
+        setRegisteredEmail(buildLoginEmail());
+        form.setError("account", { message: "该邮箱已注册" });
+      } else {
+        form.setError("account", { message: apiError.message });
+      }
     } finally {
       setSending(false);
       sendingRef.current = false;
@@ -131,7 +155,7 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
   };
 
   const onVerify = async ({ code }: RegisterVerifyFormValues) => {
-    if (verifyingRef.current) return;
+    if (!sent || sendingRef.current || verifyingRef.current) return;
     verifyingRef.current = true;
     setVerifying(true);
     const loginEmail = buildLoginEmail();
@@ -140,7 +164,8 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
       const ticket = response.data.data.register_ticket;
       onVerified(loginEmail, ticket);
     } catch (error) {
-      form.setError("code", { message: toApiError(error).message });
+      const apiError = toApiError(error);
+      form.setError("code", { message: apiError.code === CODE_VERIFICATION_EXPIRED ? "验证码已过期" : apiError.message });
     } finally {
       setVerifying(false);
       verifyingRef.current = false;
@@ -170,7 +195,11 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
                 <FormItem>
                   <LoginAccountField
                     value={field.value}
-                    onChange={field.onChange}
+                    onChange={(value) => {
+                      form.clearErrors("account");
+                      setRegisteredEmail("");
+                      field.onChange(value);
+                    }}
                     label="邮箱"
                     error={errorMessage}
                     autoComplete="email"
@@ -184,11 +213,19 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
                     context="register"
                     // The code is already in flight to this exact address —
                     // editing it would desync the code from its mailbox.
-                    disabled={sent}
+                    disabled={sent || sending}
                     onEnter={() => {
                       if (!sent) void handleSendCode();
                     }}
                   />
+                  {registeredEmail && (
+                    <ExistingAccountActions email={registeredEmail} />
+                  )}
+                  {sent && (
+                    <button type="button" className="w-fit text-sm text-link hover:underline" disabled={sending || verifying} onClick={editEmail}>
+                      修改邮箱
+                    </button>
+                  )}
                 </FormItem>
               );
             }}
@@ -207,7 +244,7 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
               sent ? (
                 <button
                   type="button"
-                  disabled={countdownActive || sending}
+                  disabled={countdownActive || sending || verifying}
                   onClick={handleSendCode}
                   className="text-sm font-semibold disabled:text-muted-foreground"
                 >
@@ -226,14 +263,14 @@ export default function RegisterEmailForm({ defaultEmail = "", onVerified }: Reg
             }
           />
 
-          <Button type="submit" disabled={verifying || !sent} className="mt-2 w-full">
+          <Button type="submit" disabled={verifying || sending || !sent} className="mt-2 w-full">
             {verifying ? <DotLoading /> : "继续"}
           </Button>
         </form>
       </Form>
       <p className="mt-7 text-center text-sm text-muted-foreground">
         已有账号？
-        <Link href="/login" className="text-link hover:underline">登录</Link>
+        <Link href="/login" onClick={() => forLogin(buildLoginEmail())} className="text-link hover:underline">登录</Link>
       </p>
       {alumniChannelOpen && (
         <p className="mt-2 text-center text-sm text-muted-foreground">
