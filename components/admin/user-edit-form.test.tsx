@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import type { AdminUpdateUserRequest, UserProfileData } from "@/lib/api/types";
 import { UserEditForm } from "./user-edit-form";
@@ -48,6 +48,16 @@ function setup(overrides: { user?: UserProfileData; onSubmit?: jest.Mock } = {})
   render(<UserEditForm user={overrides.user ?? makeUser()} onSubmit={onSubmit} />);
   return { onSubmit };
 }
+
+it("preserves unsaved edits when the in-page discard dialog is dismissed", async () => {
+  setup();
+  fireEvent.change(screen.getByDisplayValue("13800000001"), { target: { value: "13800000002" } });
+  fireEvent.click(screen.getByRole("button", { name: "取消" }));
+  const dialog = await screen.findByRole("dialog", { name: "放弃未保存的修改？" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.getByDisplayValue("13800000002")).toBeInTheDocument();
+});
 
 describe("UserEditForm role options per viewer", () => {
   it("offers the full ladder including manager to an admin viewer", () => {

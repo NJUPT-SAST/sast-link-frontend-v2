@@ -3,9 +3,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { NavigationGuard } from "./navigation-guard";
 import { useNavigationGuardStore } from "@/store/use-navigation-guard-store";
 
-const mockConfirm = jest.fn();
-const mockPushState = jest.spyOn(window.history, "pushState");
-
 function renderWithLink() {
   const clickSpy = jest.fn();
   render(
@@ -28,14 +25,8 @@ function clickLink(name: string) {
 
 describe("NavigationGuard", () => {
   beforeEach(() => {
-    mockConfirm.mockReset();
-    window.confirm = mockConfirm as unknown as typeof window.confirm;
-    // Reset the store so tests don't inherit a blocked state from each other.
     useNavigationGuardStore.setState({ blocked: false, guardUrl: null });
-    // jsdom starts at "/" — normalise history before clearing the spy so the
-    // reset navigation itself isn't recorded.
-    window.history.pushState(null, "", "/");
-    mockPushState.mockClear();
+    window.history.replaceState(null, "", "/");
   });
 
   it("prevents in-app navigation when blocked and confirm is declined", () => {
@@ -44,23 +35,18 @@ describe("NavigationGuard", () => {
 
     const event = clickLink("设置");
 
-    expect(mockConfirm).toHaveBeenCalledWith("有未保存的修改，确定要离开吗？");
     expect(event.defaultPrevented).toBe(true);
-    // Capture-phase stopPropagation keeps the link's own handler unmounted
-    // from the event, so the in-page exit action never runs.
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
     expect(clickSpy).not.toHaveBeenCalled();
-    // Blocked state survives a declined exit.
     expect(useNavigationGuardStore.getState().blocked).toBe(true);
   });
 
-  it("lets the navigation through and clears the guard when confirmed", () => {
+  it("replays the link exactly once after confirmation", () => {
     useNavigationGuardStore.getState().setBlocked(true);
     const clickSpy = renderWithLink();
-    mockConfirm.mockReturnValue(true);
-
-    const event = clickLink("设置");
-
-    expect(event.defaultPrevented).toBe(false);
+    clickLink("设置");
+    expect(clickSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "离开" }));
     expect(clickSpy).toHaveBeenCalledTimes(1);
     expect(useNavigationGuardStore.getState().blocked).toBe(false);
   });
@@ -70,41 +56,31 @@ describe("NavigationGuard", () => {
 
     clickLink("设置");
 
-    expect(mockConfirm).not.toHaveBeenCalled();
-    expect(useNavigationGuardStore.getState().blocked).toBe(false);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("ignores external links even when blocked", () => {
     useNavigationGuardStore.getState().setBlocked(true);
     renderWithLink();
-
     clickLink("外部链接");
-
-    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("pushes the guarded URL back when popstate is declined", () => {
-    render(<NavigationGuard>页面</NavigationGuard>);
-    // Stage a guarded page path first, like the real app would have.
-    window.history.pushState(null, "", "/profile/edit");
+  it("restores the edit URL and retries back only after confirmation", () => {
+    const back = jest.spyOn(window.history, "back").mockImplementation(() => {});
+    window.history.replaceState({ edit: true }, "", "/profile/edit?tab=1");
     useNavigationGuardStore.getState().setBlocked(true);
-    mockPushState.mockClear();
-    mockConfirm.mockReturnValue(false);
-
-    window.dispatchEvent(new PopStateEvent("popstate"));
-
-    expect(mockPushState).toHaveBeenLastCalledWith(null, "", "/profile/edit");
-    expect(useNavigationGuardStore.getState().blocked).toBe(true);
-  });
-
-  it("clears the guard when popstate is confirmed", () => {
     render(<NavigationGuard>页面</NavigationGuard>);
-    useNavigationGuardStore.getState().setBlocked(true);
-    mockConfirm.mockReturnValue(true);
-
-    window.dispatchEvent(new PopStateEvent("popstate"));
-
-    expect(mockPushState).not.toHaveBeenCalled();
+    for (const choice of ["取消", "离开"]) {
+      window.history.replaceState(null, "", "/profile");
+      fireEvent(window, new PopStateEvent("popstate"));
+      expect(window.location.pathname + window.location.search).toBe("/profile/edit?tab=1");
+      expect(window.history.state).toEqual({ edit: true });
+      expect(back).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: choice }));
+    }
+    expect(back).toHaveBeenCalledTimes(1);
     expect(useNavigationGuardStore.getState().blocked).toBe(false);
+    back.mockRestore();
   });
 });

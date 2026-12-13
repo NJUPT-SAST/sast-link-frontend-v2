@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 import { initialProfile, useUserProfileStore } from "@/store/use-user-profile-store";
 import type { UserProfileType } from "@/lib/api/types";
+import { NavigationGuard } from "@/components/navigation/navigation-guard";
 import EditPage from "./page";
 
 const profile = {
@@ -377,27 +378,23 @@ describe("EditPage", () => {
   });
 
   it("blocks back navigation while dirty when the user cancels", () => {
-    const confirmSpy = jest.spyOn(window, "confirm").mockReturnValue(false);
-    render(<EditPage />);
-
+    render(<NavigationGuard><EditPage /></NavigationGuard>);
     fireEvent.change(screen.getByLabelText("昵称"), { target: { value: "Bob" } });
     fireEvent.click(screen.getByRole("button", { name: "返回" }));
-
-    expect(window.confirm).toHaveBeenCalledWith("有未保存的修改，确定要离开吗？");
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(screen.getByLabelText("昵称")).toHaveValue("Bob");
     expect(mockRouterBack).not.toHaveBeenCalled();
     expect(mockRouterReplace).not.toHaveBeenCalled();
-    confirmSpy.mockRestore();
+    fireEvent.click(screen.getByRole("button", { name: "返回" }));
+    fireEvent.click(screen.getByRole("button", { name: "离开" }));
+    expect(mockRouterReplace).toHaveBeenCalledWith("/profile");
   });
 
   it("leaves without confirming when the form is clean", () => {
-    const confirmSpy = jest.spyOn(window, "confirm").mockReturnValue(true);
-    render(<EditPage />);
-
+    render(<NavigationGuard><EditPage /></NavigationGuard>);
     fireEvent.click(screen.getByRole("button", { name: "返回" }));
-
-    expect(window.confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(mockRouterReplace).toHaveBeenCalledWith("/profile");
-    confirmSpy.mockRestore();
   });
 
   it("clears the dirty guard after a successful save", async () => {

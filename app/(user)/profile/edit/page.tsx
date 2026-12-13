@@ -15,6 +15,7 @@ import { COLLEGES, type UpdateProfileRequest, type UserProfileType } from "@/lib
 import { DEPARTMENT_LABELS } from "@/lib/constants/admin";
 import { avatarFallbackChar, DEFAULT_AVATAR } from "@/lib/constants/profile";
 import { useUserProfileStore, type ProfileDraft } from "@/store/use-user-profile-store";
+import { useGuardedExit } from "@/components/navigation/navigation-guard";
 import { useNavigationGuardStore } from "@/store/use-navigation-guard-store";
 import { useAvatarUpload } from "@/hooks/use-avatar-upload";
 import { useDepartmentOptions } from "@/hooks/use-departments";
@@ -87,12 +88,7 @@ function useDirtyGuard(isDirty: boolean) {
     return () => setBlocked(false);
   }, [isDirty, setBlocked]);
 
-  return (action: () => void) => {
-    if (isDirty && !window.confirm("有未保存的修改，确定要离开吗？")) {
-      return;
-    }
-    action();
-  };
+  return useGuardedExit();
 }
 
 /**
