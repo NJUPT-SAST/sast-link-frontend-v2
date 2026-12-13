@@ -153,10 +153,6 @@ function AdminUsersContent() {
 
   const handlePageChange = useCallback(
     (page: number) => {
-      // Selection is per-page on purpose: the checkboxes and 全选本页 only ever
-      // reflect the rows currently on screen, so carrying ids across a page turn
-      // would let a batch edit hit users the admin can no longer see.
-      setSelectedIds(new Set());
       setFilters({ ...filters, page });
     },
     [filters, setFilters],
@@ -164,7 +160,6 @@ function AdminUsersContent() {
 
   const handlePageSizeChange = useCallback(
     (pageSize: number) => {
-      setSelectedIds(new Set());
       setFilters({ ...filters, page: 1, page_size: pageSize });
     },
     [filters, setFilters],
@@ -172,7 +167,7 @@ function AdminUsersContent() {
 
   const handleFiltersChange = useCallback(
     (next: AdminUserListParams) => {
-      // A new filter set replaces the visible rows entirely — same reasoning.
+      // Batch selection spans pages but belongs to one filter set.
       setSelectedIds(new Set());
       setFilters(next);
     },
@@ -227,6 +222,7 @@ function AdminUsersContent() {
       {canManage && selectedIds.size > 0 && (
         <div className="flex items-center gap-3 text-sm text-tertiary">
           <span>已选 {selectedIds.size} 人</span>
+          <span>（跨页合计）</span>
           <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>
             清除选择
           </Button>

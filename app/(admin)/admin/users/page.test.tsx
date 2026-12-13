@@ -45,31 +45,22 @@ describe("AdminUsersPage selection across pages", () => {
     window.history.replaceState(null, "", "/admin/users");
   });
 
-  it("clears the selection when turning the page", async () => {
+  it("keeps selections across page turns and jumps", async () => {
     renderPage();
     await waitForRows();
-
-    fireEvent.click(screen.getByLabelText("全选本页用户"));
-    await waitFor(() => expect(screen.getByText(/已选 \d+ 人/)).toBeInTheDocument());
-
+    fireEvent.click(screen.getAllByLabelText(/^选择 /)[0]);
     fireEvent.click(screen.getByLabelText("下一页"));
-
-    // The batch bar disappears entirely once nothing is selected.
-    await waitFor(() => expect(screen.queryByText(/已选 \d+ 人/)).not.toBeInTheDocument());
-  });
-
-  it("clears the selection when jumping to a typed page", async () => {
-    renderPage();
     await waitForRows();
-
-    fireEvent.click(screen.getByLabelText("全选本页用户"));
-    await waitFor(() => expect(screen.getByText(/已选 \d+ 人/)).toBeInTheDocument());
+    expect(screen.getByText(/已选 1 人/)).toBeInTheDocument();
+    fireEvent.click(screen.getAllByLabelText(/^选择 /)[0]);
+    expect(screen.getByText(/已选 2 人/)).toBeInTheDocument();
 
     const jump = screen.getByLabelText("跳转到页码");
-    fireEvent.change(jump, { target: { value: "3" } });
+    fireEvent.change(jump, { target: { value: "1" } });
     fireEvent.keyDown(jump, { key: "Enter" });
-
-    await waitFor(() => expect(screen.queryByText(/已选 \d+ 人/)).not.toBeInTheDocument());
+    await waitForRows();
+    expect(screen.getAllByLabelText(/^选择 /)[0]).toBeChecked();
+    expect(screen.getByText(/已选 2 人/)).toBeInTheDocument();
   });
 
   it("clears the selection when the filters change", async () => {
@@ -135,7 +126,7 @@ describe("AdminUsersPage selection across pages", () => {
     const batchButton = await screen.findByRole("button", { name: /批量修改/ });
     expect(batchButton).toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText("下一页"));
+    fireEvent.click(screen.getByRole("button", { name: "清除选择" }));
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: /批量修改/ })).not.toBeInTheDocument(),
     );
