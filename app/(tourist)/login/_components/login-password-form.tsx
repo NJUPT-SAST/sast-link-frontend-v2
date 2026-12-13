@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 import { passwordLogin } from "@/lib/api/auth";
-import { CODE_PASSWORD_INVALID } from "@/lib/api/error-codes";
+import { CODE_PASSWORD_INVALID, CODE_UNKNOWN_IDENTIFIER } from "@/lib/api/error-codes";
 import { toApiError } from "@/lib/api/errors";
 import { clearAccountDataCache } from "@/lib/api/session-keys";
 import { createSession, setSession } from "@/lib/token";
@@ -92,7 +92,9 @@ export default function LoginPasswordForm({ loginEmail, onBack }: LoginPasswordF
       // failures, rate limits and 5xx are not "wrong password" and must not
       // make the user retype a password that was correct.
       if (apiError.code === CODE_PASSWORD_INVALID) {
-        form.setError("password", { message: apiError.message });
+        form.setError("password", { message: "密码错误" });
+      } else if (apiError.code === CODE_UNKNOWN_IDENTIFIER) {
+        form.setError("root", { message: "该邮箱尚未注册" });
       } else {
         form.setError("root", { message: apiError.message });
       }

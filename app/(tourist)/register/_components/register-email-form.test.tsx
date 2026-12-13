@@ -9,14 +9,6 @@ jest.mock("@/lib/api/auth", () => ({
   registerVerifyCode: jest.fn(),
 }));
 
-jest.mock(
-  "next/link",
-  () =>
-    function Link({ children }: { children: React.ReactNode }) {
-      return <>{children}</>;
-    },
-);
-
 // Default to a solvable challenge so the pre-existing cases see the form as-is;
 // the alumni-entry block below overrides it per case.
 jest.mock("@/hooks/use-turnstile", () => ({
@@ -28,6 +20,16 @@ const mockSendCode = registerSendCode as jest.MockedFunction<typeof registerSend
 describe("RegisterEmailForm", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("shows the registration conflict and clears it when the email changes", async () => {
+    mockSendCode.mockRejectedValueOnce({ response: { status: 409, data: { code: 40901, message: "邮箱已被注册" } } });
+    render(<RegisterEmailForm defaultEmail="b23000001@njupt.edu.cn" onVerified={jest.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "获取验证码" }));
+    expect(await screen.findByText("该邮箱已注册")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "继续" })).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText("邮箱"));
+    expect(screen.queryByText("该邮箱已注册")).not.toBeInTheDocument();
   });
 
   it("prefills the domain capsule from an @sast.fun default email", () => {

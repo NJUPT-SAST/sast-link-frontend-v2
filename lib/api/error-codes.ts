@@ -18,6 +18,8 @@ export const CODE_CAPTCHA_FAILED = 40021;
  *  flow (/reset, which can target `other_mail`) is the only passwordless exit
  *  for a forgotten password. */
 export const CODE_PASSWORD_INVALID = 40105;
+export const CODE_UNKNOWN_IDENTIFIER = 40106;
+export const CODE_VERIFICATION_EXPIRED = 40011;
 
 /** An email address is already taken. The alumni flow reuses this for both
  *  `login_email` and `personal_email` — the outcome a client must handle is the

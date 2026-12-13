@@ -8,6 +8,8 @@ import Link from "next/link";
 
 import { forgotPasswordSendCode, resetPassword } from "@/lib/api/auth";
 import { toApiError } from "@/lib/api/errors";
+import { CODE_UNKNOWN_IDENTIFIER, CODE_VERIFICATION_EXPIRED } from "@/lib/api/error-codes";
+import { forLogin } from "@/lib/auth/account-handoff";
 import {
   resetEmailSchema,
   resetPasswordFormSchema,
@@ -110,7 +112,10 @@ function ResetFlow() {
       setSent(true);
       form.clearErrors("root");
     } catch (error) {
-      form.setError("root", { message: toApiError(error).message });
+      const apiError = toApiError(error);
+      form.setError("root", apiError.code === CODE_UNKNOWN_IDENTIFIER
+        ? { message: "该邮箱尚未注册" }
+        : { message: apiError.message });
     } finally {
       setSending(false);
     }
@@ -125,9 +130,11 @@ function ResetFlow() {
     setSubmitting(true);
     try {
       await resetPassword(loginEmail, code, password);
+      forLogin(loginEmail);
       router.replace("/login?reset=success");
     } catch (error) {
-      form.setError("root", { message: toApiError(error).message });
+      const apiError = toApiError(error);
+      form.setError("root", { message: apiError.code === CODE_VERIFICATION_EXPIRED ? "验证码已过期" : apiError.message });
     } finally {
       setSubmitting(false);
       submittingRef.current = false;
@@ -145,7 +152,12 @@ function ResetFlow() {
             <form onSubmit={handleSendCodeSubmit} className="flex flex-col gap-4">
               <LoginAccountField
                 value={account}
-                onChange={setAccount}
+                onChange={(value) => {
+                  form.clearErrors("root");
+                  setAccountError(undefined);
+                  setAccount(value);
+                }}
+                disabled={sending}
                 label="邮箱"
                 error={accountError}
                 allowedDomains={[...ALLOWED_DOMAINS, "其他邮箱"]}
@@ -158,7 +170,7 @@ function ResetFlow() {
             </form>
             <p className="mt-7 text-center text-sm text-muted-foreground">
               想起来了？
-              <Link href="/login" className="text-link hover:underline">返回登录</Link>
+              <Link href="/login" onClick={() => forLogin(loginEmail)} className="text-link hover:underline">返回登录</Link>
             </p>
           </>
         ) : (
